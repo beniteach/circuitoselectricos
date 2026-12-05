@@ -1,0 +1,3599 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Taller de Circuitos Eléctricos</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f4f6f9;
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .thin-scroll::-webkit-scrollbar {
+      height: 6px;
+      width: 6px;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .thin-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    @keyframes flowDash {
+      to {
+        stroke-dashoffset: -28;
+      }
+    }
+    .current-flow-anim {
+      animation: flowDash 0.85s linear infinite;
+    }
+    @keyframes rotorSpin {
+      from {
+        transform: rotate(0deg);
+      }
+      to {
+        transform: rotate(360deg);
+      }
+    }
+    @keyframes rotorSpinReverse {
+      from {
+        transform: rotate(0deg);
+      }
+      to {
+        transform: rotate(-360deg);
+      }
+    }
+    .motor-rotor-spin {
+      animation: rotorSpin 0.65s linear infinite;
+    }
+    .motor-rotor-spin-reverse {
+      animation: rotorSpinReverse 0.65s linear infinite;
+    }
+    @keyframes bulbGlow {
+      0%, 100% {
+        opacity: 0.85;
+      }
+      50% {
+        opacity: 1;
+      }
+    }
+    .bulb-halo-anim {
+      animation: bulbGlow 1.6s ease-in-out infinite;
+    }
+    .wire-hitbox {
+      cursor: pointer;
+      stroke-linecap: round;
+    }
+    .terminal-group {
+      cursor: pointer;
+    }
+    .drawer-panel {
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col select-none">
+
+  <!-- Barra superior limpia: título a la izquierda y acciones a la derecha -->
+  <header class="sticky top-0 z-30 bg-white border-b border-slate-200 shadow-xs">
+    <div class="max-w-[1680px] mx-auto px-2.5 sm:px-4 py-1.5 flex items-center justify-between gap-2 overflow-x-auto thin-scroll">
+      <!-- Título limpio con rayito a la izquierda -->
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="w-8 h-8 rounded-lg bg-amber-400/25 border border-amber-400/70 flex items-center justify-center text-amber-700 shrink-0">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z" />
+          </svg>
+        </div>
+        <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-slate-900 whitespace-nowrap">
+          Taller de Circuitos Eléctricos
+        </h1>
+      </div>
+
+      <!-- Controles a la derecha: Enunciado, Esquema, 0/20, Sonido, Deshacer, Rehacer -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btnTopToggleLeft" type="button"
+          class="min-h-[36px] px-2.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300 text-xs font-bold flex items-center gap-1 transition cursor-pointer whitespace-nowrap">
+          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <rect x="3" y="4" width="18" height="16" rx="2" />
+            <line x1="9" y1="4" x2="9" y2="20" />
+          </svg>
+          <span>Enunciado</span>
+        </button>
+
+        <button id="btnTopToggleRight" type="button"
+          class="min-h-[36px] px-2.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-950 border border-sky-300 text-xs font-bold flex items-center gap-1 transition cursor-pointer whitespace-nowrap">
+          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <rect x="3" y="4" width="18" height="16" rx="2" />
+            <line x1="15" y1="4" x2="15" y2="20" />
+          </svg>
+          <span>Esquema</span>
+        </button>
+
+        <button id="btnOpenSummary" type="button"
+          class="min-h-[36px] px-2.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap">
+          <span class="inline-block w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span id="progressBadgeText">0 / 20</span>
+        </button>
+
+        <button id="btnToggleSound" type="button" title="Activar o silenciar zumbador"
+          class="min-h-[36px] min-w-[36px] px-2 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 flex items-center justify-center transition cursor-pointer shrink-0">
+          <svg id="iconSoundOn" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+          </svg>
+          <svg id="iconSoundOff" class="w-4 h-4 hidden text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <line x1="23" y1="9" x2="17" y2="15" />
+            <line x1="17" y1="9" x2="23" y2="15" />
+          </svg>
+        </button>
+
+        <button id="btnUndoWire" type="button" title="Deshacer última acción"
+          class="min-h-[36px] px-2.5 rounded-lg bg-white hover:bg-slate-100 disabled:opacity-40 text-slate-700 border border-slate-200 font-bold text-xs flex items-center gap-1 transition cursor-pointer whitespace-nowrap">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+            <path d="M9 14 4 9l5-5" />
+            <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11" />
+          </svg>
+          <span class="hidden sm:inline">Deshacer</span>
+        </button>
+
+        <button id="btnRedoWire" type="button" title="Rehacer acción"
+          class="min-h-[36px] px-2.5 rounded-lg bg-white hover:bg-slate-100 disabled:opacity-40 text-slate-700 border border-slate-200 font-bold text-xs flex items-center gap-1 transition cursor-pointer whitespace-nowrap">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+            <path d="m15 14 5-5-5-5" />
+            <path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5v0A5.5 5.5 0 0 0 9.5 20H13" />
+          </svg>
+          <span class="hidden sm:inline">Rehacer</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Contenedor inmediato de botones de retos (1 a 20) -->
+    <div class="max-w-[1680px] mx-auto px-2.5 sm:px-4 pb-1.5 flex items-center gap-1.5">
+      <button id="btnPrevChallenge" type="button" aria-label="Reto anterior"
+        class="min-h-[30px] min-w-[30px] rounded-lg bg-white hover:bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-700 shrink-0 cursor-pointer">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <polyline points="15 18 9 12 15 6" />
+        </svg>
+      </button>
+
+      <div id="challengeStrip" class="flex-1 flex items-center gap-1 overflow-x-auto thin-scroll py-0.5">
+        <!-- Generado por JS (Retos 1 al 20) -->
+      </div>
+
+      <button id="btnNextChallenge" type="button" aria-label="Reto siguiente"
+        class="min-h-[30px] min-w-[30px] rounded-lg bg-white hover:bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-700 shrink-0 cursor-pointer">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <polyline points="9 18 15 12 9 6" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Cuerpo principal centrado en el simulador con cajones laterales deslizantes -->
+  <main class="relative flex-1 max-w-[1680px] w-full mx-auto px-2 sm:px-4 py-2 flex flex-col gap-2">
+
+    <!-- Contenedor de herramientas unificado: pila, pintar/borrar cable, color, voltímetro, A-Z, limpiar -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xs px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <span class="text-[11px] font-extrabold uppercase tracking-wide text-slate-500">Pila:</span>
+        <div id="voltageSelector" class="inline-flex rounded-xl bg-slate-100 p-0.5 border border-slate-200 gap-0.5">
+          <button type="button" data-voltage="3" class="volt-btn min-h-[34px] px-2 rounded-lg text-xs font-bold cursor-pointer transition">3 V</button>
+          <button type="button" data-voltage="4.5" class="volt-btn min-h-[34px] px-2 rounded-lg text-xs font-bold cursor-pointer transition">4,5 V</button>
+          <button type="button" data-voltage="6" class="volt-btn min-h-[34px] px-2 rounded-lg text-xs font-bold cursor-pointer transition">6 V</button>
+          <button type="button" data-voltage="9" class="volt-btn min-h-[34px] px-2 rounded-lg text-xs font-bold cursor-pointer transition">9 V</button>
+        </div>
+
+        <div class="inline-flex rounded-xl bg-slate-100 p-0.5 border border-slate-200" title="Acción al tocar un cable ya trazado">
+          <button id="btnWireActionRecolor" type="button"
+            class="min-h-[34px] px-2.5 rounded-lg text-xs font-bold cursor-pointer transition bg-sky-600 text-white">
+            Pintar cable
+          </button>
+          <button id="btnWireActionDelete" type="button"
+            class="min-h-[34px] px-2.5 rounded-lg text-xs font-bold cursor-pointer transition text-slate-700 hover:bg-white">
+            Borrar cable
+          </button>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <div id="wireColorPalette" class="flex items-center gap-1.5 bg-slate-50 px-2 py-1 rounded-xl border border-slate-200">
+          <span class="text-xs font-bold text-slate-600 mr-0.5">Color:</span>
+          <button type="button" data-color="#dc2626" title="Rojo" aria-label="Color rojo"
+            style="background-color:#dc2626;" class="color-swatch-btn w-6 h-6 rounded-full border border-black/20 cursor-pointer shrink-0"></button>
+          <button type="button" data-color="#1e293b" title="Negro" aria-label="Color negro"
+            style="background-color:#1e293b;" class="color-swatch-btn w-6 h-6 rounded-full border border-black/20 cursor-pointer shrink-0"></button>
+          <button type="button" data-color="#2563eb" title="Azul" aria-label="Color azul"
+            style="background-color:#2563eb;" class="color-swatch-btn w-6 h-6 rounded-full border border-black/20 cursor-pointer shrink-0"></button>
+          <button type="button" data-color="#059669" title="Verde" aria-label="Color verde"
+            style="background-color:#059669;" class="color-swatch-btn w-6 h-6 rounded-full border border-black/20 cursor-pointer shrink-0"></button>
+          <button type="button" data-color="#eab308" title="Amarillo" aria-label="Color amarillo"
+            style="background-color:#eab308;" class="color-swatch-btn w-6 h-6 rounded-full border border-black/20 cursor-pointer shrink-0"></button>
+          <button type="button" data-color="#f97316" title="Naranja" aria-label="Color naranja"
+            style="background-color:#f97316;" class="color-swatch-btn w-6 h-6 rounded-full border border-black/20 cursor-pointer shrink-0"></button>
+        </div>
+
+        <button id="btnToggleVoltmeter" type="button"
+          class="min-h-[36px] px-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 font-bold text-xs flex items-center gap-1 transition cursor-pointer">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <rect x="4" y="3" width="16" height="18" rx="2" />
+            <line x1="8" y1="8" x2="16" y2="8" />
+            <circle cx="9" cy="15" r="1.5" />
+            <circle cx="15" cy="15" r="1.5" />
+          </svg>
+          <span>Voltímetro</span>
+        </button>
+
+        <button id="btnToggleLabels" type="button"
+          class="min-h-[36px] px-2.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold text-xs transition cursor-pointer">
+          A–Z
+        </button>
+
+        <button id="btnClearWires" type="button"
+          class="min-h-[36px] px-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs transition cursor-pointer">
+          Limpiar
+        </button>
+      </div>
+    </div>
+
+    <!-- Área de simulación unificada (sin selector de modos; siempre permite montar y simular) -->
+    <div class="relative flex-1 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden min-h-[540px]">
+
+      <!-- Pestaña lateral izquierda deslizante: ENUNCIADO -->
+      <button id="edgeTabLeft" type="button" title="Mostrar u ocultar enunciado"
+        class="z-20 fixed left-0 top-1/2 -translate-y-1/2 bg-amber-400 hover:bg-amber-500 text-slate-950 font-extrabold text-[11px] tracking-wider px-1.5 py-3.5 rounded-r-xl shadow-md border border-l-0 border-amber-600/30 cursor-pointer flex flex-col items-center gap-1.5">
+        <span style="writing-mode: vertical-rl; transform: rotate(180deg);">RETO</span>
+        <svg id="edgeTabLeftArrow" class="w-3.5 h-3.5 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6">
+          <polyline points="9 18 15 12 9 6" />
+        </svg>
+      </button>
+
+      <!-- Cajón lateral izquierdo deslizante con enunciado, imagen y comprobación -->
+      <aside id="leftDrawer"
+        class="drawer-panel fixed left-0 top-[92px] bottom-2 z-20 w-[92vw] max-w-[410px] bg-white border border-slate-200 rounded-r-2xl shadow-2xl p-4 flex flex-col gap-3.5 overflow-y-auto thin-scroll -translate-x-full opacity-0 pointer-events-none">
+        <div class="flex items-start justify-between gap-2 pb-2.5 border-b border-slate-100">
+          <div>
+            <div class="flex items-center gap-2">
+              <span id="challengeNumberBadge" class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-slate-900 text-white">
+                Reto 1
+              </span>
+              <span id="challengeStatusPill" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600">
+                Pendiente
+              </span>
+            </div>
+            <h2 id="challengeTitle" class="text-base sm:text-lg font-extrabold text-slate-900 mt-1.5 leading-snug"></h2>
+          </div>
+          <button id="btnCloseLeftDrawer" type="button" title="Ocultar enunciado"
+            class="min-h-[34px] min-w-[34px] rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm flex items-center justify-center cursor-pointer shrink-0">
+            ✕
+          </button>
+        </div>
+
+        <div id="challengePromptBody" class="text-sm text-slate-700 leading-relaxed space-y-2"></div>
+
+        <!-- Imagen / esquema de referencia del reto (o descripción final en Reto 20) -->
+        <div id="referenceSchemaBox" class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <span id="referenceSchemaHeading" class="text-xs font-bold uppercase tracking-wider text-slate-500">Esquema de referencia</span>
+            <label id="btnPickLocalImage" class="text-[11px] font-bold text-sky-700 hover:text-sky-900 bg-sky-50 hover:bg-sky-100 border border-sky-200 px-2 py-0.5 rounded-md cursor-pointer transition">
+              Cargar imagen
+              <input id="localImagePicker" type="file" accept="image/*" class="hidden" />
+            </label>
+          </div>
+          <div id="referenceSchemaContainer" class="flex flex-col items-center justify-center min-h-[135px] bg-white rounded-lg border border-slate-200/80 p-2 overflow-hidden"></div>
+        </div>
+
+        <div id="hintBox" class="hidden rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs sm:text-sm text-amber-950 leading-relaxed"></div>
+
+        <div class="flex flex-wrap items-center gap-2 pt-1">
+          <button id="btnCheckChallenge" type="button"
+            class="flex-1 min-h-[42px] px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-sm shadow-xs transition cursor-pointer">
+            Comprobar montaje
+          </button>
+          <button id="btnHintChallenge" type="button"
+            class="min-h-[42px] px-3.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold text-sm transition cursor-pointer">
+            Pista
+          </button>
+          <button id="btnResetChallenge" type="button"
+            class="min-h-[42px] px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition cursor-pointer">
+            Reiniciar reto
+          </button>
+        </div>
+
+        <div id="feedbackBanner" class="hidden rounded-xl p-3 text-xs sm:text-sm font-medium border leading-relaxed"></div>
+
+        <div class="pt-1">
+          <label for="challengeNotesInput" class="block text-xs font-bold text-slate-600 mb-1">
+            Notas del cuaderno (medidas, observaciones)
+          </label>
+          <textarea id="challengeNotesInput" rows="2" placeholder="Anota tensiones o conclusiones..."
+            class="w-full rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500 p-2.5 text-xs sm:text-sm text-slate-800"></textarea>
+        </div>
+      </aside>
+
+      <!-- Pestaña lateral derecha deslizante: ESQUEMA SIMPLIFICADO -->
+      <button id="edgeTabRight" type="button" title="Mostrar u ocultar esquema simplificado"
+        class="z-20 fixed right-0 top-1/2 -translate-y-1/2 bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-[11px] tracking-wider px-1.5 py-3.5 rounded-l-xl shadow-md border border-r-0 border-sky-800/30 cursor-pointer flex flex-col items-center gap-1.5">
+        <span style="writing-mode: vertical-rl;">ESQUEMA</span>
+        <svg id="edgeTabRightArrow" class="w-3.5 h-3.5 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6">
+          <polyline points="15 18 9 12 15 6" />
+        </svg>
+      </button>
+
+      <!-- Cajón lateral derecho deslizante con esquema autogenerado y cableado -->
+      <aside id="rightDrawer"
+        class="drawer-panel fixed right-0 top-[92px] bottom-2 z-20 w-[92vw] max-w-[390px] bg-white border border-slate-200 rounded-l-2xl shadow-2xl p-3.5 flex flex-col gap-3 overflow-y-auto thin-scroll translate-x-full opacity-0 pointer-events-none">
+        <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
+          <h3 class="text-sm font-extrabold text-slate-900">Esquema autogenerado</h3>
+          <button id="btnCloseRightDrawer" type="button" title="Ocultar esquema"
+            class="min-h-[32px] min-w-[32px] rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center cursor-pointer">
+            ✕
+          </button>
+        </div>
+
+        <div class="bg-slate-50 rounded-xl border border-slate-200 p-2">
+          <svg id="autoSchematicSvg" viewBox="0 0 360 190" class="w-full h-auto bg-white rounded-lg border border-slate-200/70" xmlns="http://www.w3.org/2000/svg"></svg>
+          <p id="schematicStatusCaption" class="text-[11px] text-slate-500 mt-1.5 leading-snug"></p>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 p-2.5 flex-1">
+          <div class="flex items-center justify-between mb-1.5">
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-600">Conexiones (A–Z)</h4>
+            <span id="wireListCount" class="text-xs font-mono-tech text-slate-500">0</span>
+          </div>
+          <div id="wireTableBody" class="space-y-1.5 max-h-[240px] overflow-y-auto thin-scroll text-xs">
+            <p class="text-slate-400 italic py-3 text-center">Sin cables conectados todavía.</p>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Zona central prioritaria: Tablero del entrenador con simulación continua y zoom -->
+      <div class="relative h-full flex flex-col justify-between bg-[#faf6ee] p-2 sm:p-3">
+        <!-- Recuadro flotante gris claro y opaco de ayuda rápida con texto oscuro -->
+        <div id="welcomeOverlayTip"
+          class="absolute top-3 left-1/2 -translate-x-1/2 z-20 max-w-[92%] sm:max-w-xl rounded-2xl bg-slate-100 text-slate-800 px-3.5 py-2.5 shadow-xl border border-slate-300 flex items-center justify-between gap-3">
+          <div class="text-xs sm:text-[13px] leading-snug text-slate-800">
+            <span class="font-extrabold text-slate-900">Guía rápida:</span>
+            Toca un borne y luego el borne destino (o arrastra entre bornes) para tirar cables · Toca interruptores y conmutadores para maniobrar.
+          </div>
+          <button id="btnDismissWelcomeTip" type="button" aria-label="Cerrar aviso"
+            class="min-h-[30px] min-w-[30px] rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-xs flex items-center justify-center shrink-0 cursor-pointer">
+            ✕
+          </button>
+        </div>
+
+        <!-- Contenedor del tablero SVG interactivo con zoom y desplazamiento táctil -->
+        <div id="boardViewportContainer" class="relative flex-1 flex items-center justify-center overflow-hidden rounded-xl border border-amber-900/15 bg-[#fdfbf7] shadow-inner">
+          <!-- Controles discretos de zoom y contador de cables flotantes en esquina superior derecha del tablero -->
+          <div class="absolute top-2.5 right-2.5 z-10 flex items-center gap-1 bg-white/90 backdrop-blur-xs border border-slate-200 rounded-xl px-2 py-1 shadow-xs">
+            <button id="btnZoomOut" type="button" title="Alejar zoom" aria-label="Alejar zoom"
+              class="min-h-[28px] min-w-[28px] rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-sm flex items-center justify-center cursor-pointer">
+              −
+            </button>
+            <button id="btnZoomReset" type="button" title="Restablecer zoom 100%"
+              class="min-h-[28px] px-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs cursor-pointer">
+              <span id="zoomLevelText">100%</span>
+            </button>
+            <button id="btnZoomIn" type="button" title="Acercar zoom" aria-label="Acercar zoom"
+              class="min-h-[28px] min-w-[28px] rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-sm flex items-center justify-center cursor-pointer">
+              +
+            </button>
+            <span id="wireCountBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 ml-0.5">0 cables</span>
+          </div>
+
+          <div id="boardZoomWrapper" class="w-full h-full flex items-center justify-center transition-transform duration-150 origin-center">
+            <svg id="trainerBoardSvg" viewBox="0 0 1120 660" class="w-full h-auto max-h-[78vh] touch-none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <pattern id="boardGridPattern" width="28" height="28" patternUnits="userSpaceOnUse">
+                  <path d="M 28 0 L 0 0 0 28" fill="none" stroke="#e6decb" stroke-width="0.7" />
+                </pattern>
+                <radialGradient id="bulbGlowGrad" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#fde047" stop-opacity="0.95" />
+                  <stop offset="55%" stop-color="#facc15" stop-opacity="0.45" />
+                  <stop offset="100%" stop-color="#facc15" stop-opacity="0" />
+                </radialGradient>
+                <filter id="softShadow" x="-15%" y="-15%" width="130%" height="130%">
+                  <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#0f172a" flood-opacity="0.14" />
+                </filter>
+              </defs>
+
+              <!-- Base ampliada del entrenador didáctico -->
+              <rect x="8" y="8" width="1104" height="644" rx="20" fill="#f7f1e3" stroke="#d6ccb6" stroke-width="2" />
+              <rect x="20" y="20" width="1080" height="620" rx="14" fill="url(#boardGridPattern)" stroke="#e4dcc8" stroke-width="1" />
+
+              <!-- Franjas de módulos del entrenador con amplia separación -->
+              <text x="115" y="42" text-anchor="middle" font-size="11" font-weight="800" fill="#64748b" letter-spacing="1.2">FUENTE CC</text>
+              <text x="415" y="42" text-anchor="middle" font-size="11" font-weight="800" fill="#64748b" letter-spacing="1.2">MANDO Y CONMUTACIÓN</text>
+              <text x="860" y="42" text-anchor="middle" font-size="11" font-weight="800" fill="#64748b" letter-spacing="1.2">RECEPTORES</text>
+
+              <!-- Etiqueta Beniteach en la parte inferior del tablero -->
+              <g transform="translate(515, 608)">
+                <rect x="0" y="0" width="90" height="22" rx="7" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2" />
+                <text x="45" y="15" text-anchor="middle" font-size="11" font-weight="800" fill="#334155" letter-spacing="0.6">Beniteach</text>
+              </g>
+
+              <!-- Capas ordenadas del tablero -->
+              <g id="boardComponentsLayer"></g>
+              <g id="boardWiresLayer"></g>
+              <g id="boardDraftLayer"></g>
+              <g id="boardLabelsLayer"></g>
+              <g id="boardProbesLayer"></g>
+            </svg>
+          </div>
+
+          <!-- Voltímetro flotante -->
+          <div id="voltmeterWidget"
+            class="hidden fixed sm:absolute bottom-3 left-3 z-20 w-[272px] rounded-2xl bg-slate-900 text-white border-2 border-sky-400/70 shadow-2xl p-3">
+            <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-700">
+              <div class="flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span class="text-xs font-extrabold uppercase tracking-wider text-sky-300">Voltímetro CC</span>
+              </div>
+              <button id="btnCloseVoltmeter" type="button" class="text-slate-400 hover:text-white text-xs font-bold px-1.5 py-0.5 rounded cursor-pointer">
+                ✕
+              </button>
+            </div>
+
+            <div class="my-2.5 rounded-xl bg-[#0b1320] border border-slate-700 px-3 py-2 text-right">
+              <div id="voltmeterReading" class="font-mono-tech text-2xl font-bold text-emerald-400">0,00 V</div>
+              <div id="voltmeterSubtext" class="text-[11px] text-slate-400 mt-0.5">Toca dos bornes para medir ΔV</div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-1.5 text-xs">
+              <button id="btnSelectProbeRed" type="button"
+                class="px-2 py-1.5 rounded-lg border font-bold flex items-center justify-between cursor-pointer transition bg-rose-950/80 border-rose-500 text-rose-200">
+                <span>● Punta +</span>
+                <span id="probeRedLabel" class="font-mono-tech text-[11px]">—</span>
+              </button>
+              <button id="btnSelectProbeBlack" type="button"
+                class="px-2 py-1.5 rounded-lg border font-bold flex items-center justify-between cursor-pointer transition bg-slate-800 border-slate-600 text-slate-300">
+                <span>● Punta −</span>
+                <span id="probeBlackLabel" class="font-mono-tech text-[11px]">—</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Tooltip contextual de nodos / cables -->
+          <div id="boardTooltip"
+            class="hidden pointer-events-none fixed z-40 max-w-[260px] rounded-xl bg-slate-900/95 text-white text-xs px-3 py-2 shadow-xl border border-slate-700 leading-snug"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Modal de resumen de progreso (20 retos) -->
+  <div id="summaryModal" class="hidden fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-extrabold text-slate-900">Progreso en los 20 retos</h3>
+          <p class="text-xs text-slate-500">Guardado automáticamente en este dispositivo.</p>
+        </div>
+        <button id="btnCloseSummary" type="button" class="min-h-[36px] min-w-[36px] rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-slate-700 cursor-pointer">
+          ✕
+        </button>
+      </div>
+      <div id="summaryGrid" class="p-4 grid grid-cols-2 sm:grid-cols-4 gap-2.5 overflow-y-auto thin-scroll"></div>
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-2">
+        <button id="btnWipeAllProgress" type="button" class="px-3 py-2 rounded-xl text-xs font-bold text-rose-700 hover:bg-rose-100 transition cursor-pointer">
+          Borrar todo el progreso
+        </button>
+        <button id="btnCloseSummaryFooter" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 cursor-pointer">
+          Cerrar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const STORAGE_KEY = "taller_circuitos_cc_2eso_v4";
+
+      // Disposición muy espaciada en un tablero de 1120x660 aprovechando toda la altura y pasillos anchos
+      const TERMINALS = {
+        BAT_POS: { id: "BAT_POS", x: 115, y: 120, label: "Pila +", group: "BAT" },
+        BAT_NEG: { id: "BAT_NEG", x: 115, y: 540, label: "Pila −", group: "BAT" },
+
+        SW1_A: { id: "SW1_A", x: 250, y: 105, label: "Interruptor 1 · borne A", group: "SW1" },
+        SW1_B: { id: "SW1_B", x: 350, y: 105, label: "Interruptor 1 · borne B", group: "SW1" },
+
+        SW2_A: { id: "SW2_A", x: 250, y: 245, label: "Interruptor 2 · borne A", group: "SW2" },
+        SW2_B: { id: "SW2_B", x: 350, y: 245, label: "Interruptor 2 · borne B", group: "SW2" },
+
+        PNA_A: { id: "PNA_A", x: 250, y: 390, label: "Pulsador NA · borne A", group: "PNA" },
+        PNA_B: { id: "PNA_B", x: 350, y: 390, label: "Pulsador NA · borne B", group: "PNA" },
+
+        PNC_A: { id: "PNC_A", x: 250, y: 535, label: "Pulsador NC · borne A", group: "PNC" },
+        PNC_B: { id: "PNC_B", x: 350, y: 535, label: "Pulsador NC · borne B", group: "PNC" },
+
+        SPDT1_C: { id: "SPDT1_C", x: 470, y: 175, label: "Conmutador 1 · Común (C)", group: "SPDT1" },
+        SPDT1_NC: { id: "SPDT1_NC", x: 575, y: 130, label: "Conmutador 1 · Reposo (NC)", group: "SPDT1" },
+        SPDT1_NO: { id: "SPDT1_NO", x: 575, y: 220, label: "Conmutador 1 · Accionado (NO)", group: "SPDT1" },
+
+        SPDT2_C: { id: "SPDT2_C", x: 470, y: 455, label: "Conmutador 2 · Común (C)", group: "SPDT2" },
+        SPDT2_NC: { id: "SPDT2_NC", x: 575, y: 410, label: "Conmutador 2 · Reposo (NC)", group: "SPDT2" },
+        SPDT2_NO: { id: "SPDT2_NO", x: 575, y: 500, label: "Conmutador 2 · Accionado (NO)", group: "SPDT2" },
+
+        L1_A: { id: "L1_A", x: 725, y: 95, label: "Bombilla L1 · borne 1", group: "L1" },
+        L1_B: { id: "L1_B", x: 725, y: 245, label: "Bombilla L1 · borne 2", group: "L1" },
+
+        L2_A: { id: "L2_A", x: 865, y: 95, label: "Bombilla L2 · borne 1", group: "L2" },
+        L2_B: { id: "L2_B", x: 865, y: 245, label: "Bombilla L2 · borne 2", group: "L2" },
+
+        L3_A: { id: "L3_A", x: 1005, y: 95, label: "Bombilla L3 · borne 1", group: "L3" },
+        L3_B: { id: "L3_B", x: 1005, y: 245, label: "Bombilla L3 · borne 2", group: "L3" },
+
+        LP_A: { id: "LP_A", x: 725, y: 385, label: "Lámpara piloto LP · borne 1", group: "LP" },
+        LP_B: { id: "LP_B", x: 725, y: 535, label: "Lámpara piloto LP · borne 2", group: "LP" },
+
+        MOT_A: { id: "MOT_A", x: 865, y: 385, label: "Motor M · borne 1", group: "MOT" },
+        MOT_B: { id: "MOT_B", x: 865, y: 535, label: "Motor M · borne 2", group: "MOT" },
+
+        BUZ_POS: { id: "BUZ_POS", x: 1005, y: 385, label: "Zumbador Z · borne +", group: "BUZ" },
+        BUZ_NEG: { id: "BUZ_NEG", x: 1005, y: 535, label: "Zumbador Z · borne −", group: "BUZ" }
+      };
+
+      const LOAD_PAIRS = [
+        { id: "L1", a: "L1_A", b: "L1_B", r: 1.0, name: "Bombilla L1", kind: "lamp" },
+        { id: "L2", a: "L2_A", b: "L2_B", r: 1.0, name: "Bombilla L2", kind: "lamp" },
+        { id: "L3", a: "L3_A", b: "L3_B", r: 1.0, name: "Bombilla L3", kind: "lamp" },
+        { id: "LP", a: "LP_A", b: "LP_B", r: 1.2, name: "Lámpara piloto LP", kind: "pilot" },
+        { id: "MOT", a: "MOT_A", b: "MOT_B", r: 0.9, name: "Motor M", kind: "motor" },
+        { id: "BUZ", a: "BUZ_POS", b: "BUZ_NEG", r: 1.1, name: "Zumbador Z", kind: "buzzer", polarized: true }
+      ];
+
+      function pairConnected(wires, t1, t2) {
+        return wires.some(
+          (w) => (w.from === t1 && w.to === t2) || (w.from === t2 && w.to === t1)
+        );
+      }
+
+      const CHALLENGES = [
+        {
+          id: 1,
+          title: "Reto 1",
+          imageSrc: "reto01.png",
+          paragraphs: [
+            "Vamos a encender la primera luz del tablero. Fíjate en el esquema: necesitas llevar energía desde la pila hasta una bombilla pasando por un elemento de control.",
+            "Piensa antes de cablear: ¿Por qué necesitamos dos cables en la bombilla y no basta con uno? Acciona el interruptor y observa qué ocurre con los puntos de corriente cuando el circuito se abre."
+          ],
+          hints: [
+            "Conecta Pila + con un borne del Interruptor 1, el otro borne del Interruptor 1 con L1, y cierra el retorno desde L1 hacia Pila −.",
+            "Un camino cerrado completo: BAT_POS → SW1_A, SW1_B → L1_A y L1_B → BAT_NEG."
+          ],
+          presetWires: [],
+          validate: (wires, sim) => {
+            if (sim.shortCircuit) return { ok: false, msg: "¡Cuidado! Hay un cortocircuito directo entre + y −." };
+            const hasLoop = pairConnected(wires, "BAT_POS", "SW1_A") && pairConnected(wires, "SW1_B", "L1_A") && pairConnected(wires, "L1_B", "BAT_NEG");
+            if (!hasLoop) return { ok: false, msg: "Revisa el camino cerrado: pila → interruptor 1 → bombilla L1 → pila." };
+            return { ok: true, msg: "¡Perfecto! Has completado tu primer circuito controlado por interruptor." };
+          }
+        },
+        {
+          id: 2,
+          title: "Reto 2",
+          imageSrc: "reto02.png",
+          paragraphs: [
+            "Queremos montar el timbre de una puerta: solo debe sonar mientras mantengas el dedo apretado. Utiliza el pulsador normalmente abierto (NA) y el zumbador.",
+            "Ojo al detalle: Fíjate bien en los signos + y - de la clema del zumbador. ¿Qué crees que pasará si lo conectas al revés? Pruébalo y sal de dudas."
+          ],
+          hints: [
+            "Usa los bornes del Pulsador NA y respeta la polaridad del zumbador (BUZ_POS hacia el lado + y BUZ_NEG hacia el retorno −).",
+            "Cablea BAT_POS → PNA_A, PNA_B → BUZ_POS y BUZ_NEG → BAT_NEG."
+          ],
+          presetWires: [],
+          validate: (wires, sim) => {
+            if (sim.shortCircuit) return { ok: false, msg: "Se ha detectado un cortocircuito. Revisa las conexiones." };
+            const ok = pairConnected(wires, "BAT_POS", "PNA_A") && pairConnected(wires, "PNA_B", "BUZ_POS") && pairConnected(wires, "BUZ_NEG", "BAT_NEG");
+            if (!ok) return { ok: false, msg: "Comprueba que el pulsador NA esté en serie con el zumbador respetando + y −." };
+            return { ok: true, msg: "¡Timbre listo! Solo suena al mantener pulsado NA con polaridad correcta." };
+          }
+        },
+        {
+          id: 3,
+          title: "Reto 3",
+          imageSrc: "reto03.png",
+          paragraphs: [
+            "En muchas máquinas hay un piloto luminoso que permanece encendido mientras todo está normal y se apaga al pulsar una seta de paro o abrir una tapa. Conecta la lámpara piloto (LP) con el pulsador normalmente cerrado (NC).",
+            "Pregunta clave: Sin tocar nada, ¿por qué ya circula corriente? ¿Qué ocurre al mantener pulsado el botón NC?"
+          ],
+          hints: [
+            "El pulsador NC deja pasar corriente en reposo y abre el circuito al pulsarlo.",
+            "Conecta BAT_POS → PNC_A, PNC_B → LP_A y LP_B → BAT_NEG."
+          ],
+          presetWires: [],
+          validate: (wires, sim) => {
+            if (sim.shortCircuit) return { ok: false, msg: "¡Atención! Hay un cortocircuito en el montaje." };
+            const ok = pairConnected(wires, "BAT_POS", "PNC_A") && pairConnected(wires, "PNC_B", "LP_A") && pairConnected(wires, "LP_B", "BAT_NEG");
+            if (!ok) return { ok: false, msg: "Conecta la pila, el pulsador NC y la lámpara piloto LP en serie." };
+            return { ok: true, msg: "¡Excelente! LP luce en reposo y se apaga al pulsar NC." };
+          }
+        },
+        {
+          id: 4,
+          title: "Reto 4",
+          imageSrc: "reto04.png",
+          paragraphs: [
+            "Conecta el motor (M) controlado por un interruptor. Cambia el selector de la pila desde 3 V hasta 9 V y abre el Voltímetro colocando sus puntas roja y negra en las clemas del motor.",
+            "Investiga: ¿Qué relación ves entre la tensión que marca el voltímetro, la corriente en el cable y la velocidad de giro del motor?"
+          ],
+          hints: [
+            "Es un circuito serie sencillo con la pila, el Interruptor 1 y el Motor M.",
+            "Cablea BAT_POS → SW1_A, SW1_B → MOT_A y MOT_B → BAT_NEG."
+          ],
+          presetWires: [],
+          validate: (wires, sim) => {
+            if (sim.shortCircuit) return { ok: false, msg: "¡Cortocircuito detectado! Revisa los cables." };
+            const ok = pairConnected(wires, "BAT_POS", "SW1_A") && pairConnected(wires, "SW1_B", "MOT_A") && pairConnected(wires, "MOT_B", "BAT_NEG");
+            if (!ok) return { ok: false, msg: "Falta completar el circuito de la pila, el interruptor 1 y el motor M." };
+            return { ok: true, msg: "¡Muy bien! Ya puedes variar la tensión de 3 V a 9 V y medir con el voltímetro." };
+          }
+        },
+        {
+          id: 5,
+          title: "Reto 5",
+          imageSrc: "reto05.png",
+          paragraphs: [
+            "Un conmutador no corta la corriente como un interruptor: la desvía por un camino u otro desde su borne común (C). Haz que en una posición gire el motor (M) y al cambiar el conmutador se apague el motor y se encienda la bombilla (L1).",
+            "Pista: Si los dos receptores funcionan a la vez o ninguno se apaga, revisa a qué tornillo de los tres del conmutador has conectado la pila."
+          ],
+          hints: [
+            "Lleva BAT_POS al borne común SPDT1_C; une SPDT1_NC con MOT_A y SPDT1_NO con L1_A.",
+            "No olvides unir MOT_B y L1_B al retorno BAT_NEG."
+          ],
+          presetWires: [],
+          validate: (wires, sim) => {
+            if (sim.shortCircuit) return { ok: false, msg: "¡Cortocircuito! Revisa que ningún cable una + y − directamente." };
+            const cOk = pairConnected(wires, "BAT_POS", "SPDT1_C");
+            const ncToMot = pairConnected(wires, "SPDT1_NC", "MOT_A");
+            const noToL1 = pairConnected(wires, "SPDT1_NO", "L1_A");
+            const retOk = pairConnected(wires, "MOT_B", "BAT_NEG") && pairConnected(wires, "L1_B", "BAT_NEG");
+            if (!cOk || !ncToMot || !noToL1 || !retOk) {
+              return { ok: false, msg: "Conecta la pila al común (C) del conmutador 1 y cada salida a M y L1 con retorno a −." };
+            }
+            return { ok: true, msg: "¡Genial! El conmutador alterna limpiamente entre el motor M y la bombilla L1." };
+          }
+        },
+        {
+          id: 6,
+          title: "Reto 6",
+          imageSrc: "reto06.png",
+          paragraphs: [
+            "Un compañero ha montado este circuito para activar el zumbador con un interruptor, pero al probarlo no suena nada.",
+            "Tu misión: Toca los cables para ver hasta dónde llega tensión y qué falla, y corrige los cables defectuosos. (Hay más de un error escondido)."
+          ],
+          hints: [
+            "Observa los cables precargados: uno va al borne equivocado y el zumbador tiene la polaridad invertida.",
+            "Borra los cables erróneos y conecta BAT_POS → SW1_A, SW1_B → BUZ_POS y BUZ_NEG → BAT_NEG."
+          ],
+          presetWires: [
+            { from: "BAT_POS", to: "SW2_A", color: "#dc2626" },
+            { from: "SW1_B", to: "BUZ_NEG", color: "#dc2626" },
+            { from: "BUZ_POS", to: "BAT_NEG", color: "#2563eb" }
+          ],
+          validate: (wires, sim) => {
+            if (sim.shortCircuit) return { ok: false, msg: "¡Cortocircuito detectado!" };
+            const ok = pairConnected(wires, "BAT_POS", "SW1_A") && pairConnected(wires, "SW1_B", "BUZ_POS") && pairConnected(wires, "BUZ_NEG", "BAT_NEG");
+            if (!ok) return { ok: false, msg: "Aún quedan errores de cableado o polaridad en el zumbador." };
+            return { ok: true, msg: "¡Avería resuelta! El zumbador ya funciona correctamente con el interruptor 1." };
+          }
+        },
+        {
+          id: 7,
+          title: "Reto 7",
+          imageSrc: "reto07.png",
+          paragraphs: [
+            "Conecta las tres bombillas (L1, L2 y L3) una detrás de otra gobernadas por un interruptor.",
+            "Comprueba con el Voltímetro: Mide la tensión entre los extremos de cada bombilla por separado cuando la pila está a 4,5 V. ¿Brillan igual que en el Reto 1? ¿Cuánto suman las tres tensiones medidas?"
+          ],
+          hints: [
+            "En serie, la salida de una bombilla va a la entrada de la siguiente formando una única malla.",
+            "Conecta BAT_POS → SW1_A, SW1_B → L1_A, L1_B → L2_A, L2_B → L3_A y L3_B → BAT_NEG."
+          ],
+          presetWires: [],
+          validate: (wires, sim) => {
+            if (sim.shortCircuit) return { ok: false, msg: "¡Cortocircuito detectado!" };
+            const ok =
+              pairConnected(wires, "BAT_POS", "SW1_A") &&
+              pairConnected(wires, "SW1_B", "L1_A") &&
+              pairConnected(wires, "L1_B", "L2_A") &&
+              pairConnected(wires, "L2_B", "L3_A") &&
+              pairConnected(wires, "L3_B", "BAT_NEG");
+            if (!ok) return { ok: false, msg: "Revisa el montaje en serie: SW1 → L1 → L2 → L3 → retorno a pila −." };
+            return { ok: true, msg: "¡Correcto! Las tres bombillas están en serie y comparten la tensión total." };
+          }
+        },
+        {
+          id: 8,
+          title: "Reto 8",
+          imageSrc: "reto08.png",
+          paragraphs: [
+            "Ahora conecta las tres bombillas (L1, L2 y L3) en paralelo, todas controladas por un único interruptor general.",
+            "Compara con el Reto 7: Usa el Voltímetro en cada bombilla y observa la corriente en el cable principal que sale de la pila. ¿Qué ha cambiado respecto al montaje en serie?"
+          ],
+          hints: [
+            "En paralelo, todos los bornes superiores (L1_A, L2_A, L3_A) reciben alimentación tras el interruptor y todos los inferiores (L1_B, L2_B, L3_B) van a BAT_NEG."
+          ],
+          presetWires: [],
+          validate: (wires, sim) => {
+            if (sim.shortCircuit) return { ok: false, msg: "¡Cortocircuito detectado!" };
+            const feedOk = pairConnected(wires, "BAT_POS", "SW1_A") && pairConnected(wires, "SW1_B", "L1_A") && pairConnected(wires, "L1_A", "L2_A") && pairConnected(wires, "L2_A", "L3_A");
+            const retOk = pairConnected(wires, "L1_B", "BAT_NEG") && pairConnected(wires, "L2_B", "BAT_NEG") && pairConnected(wires, "L3_B", "BAT_NEG");
+            if (!feedOk || !retOk) return { ok: false, msg: "Asegúrate de que L1, L2 y L3 queden en paralelo tras el interruptor 1." };
+            return { ok: true, msg: "¡Excelente! Las tres bombillas lucen en paralelo con plena tensión." };
+          }
+        },
+        {
+          id: 9,
+          title: "Reto 9",
+          imageSrc: "reto09.png",
+          paragraphs: [
+            "Ajusta la pila a 6 V y monta este circuito mixto: la lámpara piloto (LP) va en serie con un bloque formado por dos bombillas (L1 y L2) en paralelo.",
+            "Para pensar: Mide con el Voltímetro la tensión en LP y en L1. ¿Reciben la misma tensión? ¿Por qué ocurre eso?"
+          ],
+          hints: [
+            "Primero lleva BAT_POS → SW1_A → SW1_B → LP_A; luego conecta LP_B al paralelo formado por L1_A y L2_A, y une L1_B y L2_B a BAT_NEG."
+          ],
+          presetWires: [],
+          validate: (wires, sim) => {
+            if (sim.shortCircuit) return { ok: false, msg: "¡Cortocircuito detectado!" };
+            const serieOk = pairConnected(wires, "BAT_POS", "SW1_A") && pairConnected(wires, "SW1_B", "LP_A");
+            const parTop = pairConnected(wires, "LP_B", "L1_A") && pairConnected(wires, "L1_A", "L2_A");
+            const parBot = pairConnected(wires, "L1_B", "BAT_NEG") && pairConnected(wires, "L2_B", "BAT_NEG");
+            if (!serieOk || !parTop || !parBot) return { ok: false, msg: "Revisa el circuito mixto: LP en serie con el paralelo de L1 y L2." };
+            return { ok: true, msg: "¡Muy bien! Circuito mixto montado. Mide ahora con el voltímetro en LP y en L1." };
+          }
+        },
+        {
+          id: 10,
+          title: "Reto 10",
+          imageSrc: "reto10.png",
+          paragraphs: [
+            "Diseñamos el timbre accesible de una vivienda: al pulsar NA, deben activarse a la vez una bombilla (L1) y el zumbador (Z) conectados en paralelo.",
+            "Consejo: Ordena bien los cables usando letras claras y verifica la polaridad del zumbador antes de comprobar."
+          ],
+          hints: [
+            "Tras el pulsador NA (PNA_B), alimenta en paralelo L1_A y BUZ_POS; une L1_B y BUZ_NEG a BAT_NEG."
+          ],
+          presetWires: [],
+          validate: (wires, sim) => {
+            if (sim.shortCircuit) return { ok: false, msg: "¡Cortocircuito detectado!" };
+            const ok =
+              pairConnected(wires, "BAT_POS", "PNA_A") &&
+              pairConnected(wires, "PNA_B", "L1_A") &&
+              pairConnected(wires, "PNA_B", "BUZ_POS") &&
+              pairConnected(wires, "L1_B", "BAT_NEG") &&
+              pairConnected(wires, "BUZ_NEG", "BAT_NEG");
+            if (!ok) return { ok: false, msg: "Conecta L1 y el zumbador Z en paralelo tras el pulsador NA, respetando + y −." };
+            return { ok: true, msg: "¡Perfecto! Al pulsar NA se encienden L1 y suena el zumbador a la vez." };
+          }
+        },
+        {
+          id: 11,
+          title: "Reto 11",
+          imageSrc: "reto11.png",
+          paragraphs: [
+            "Este montaje pretende alternar entre la lámpara piloto (LP) y la bombilla (L1) mediante un conmutador, pero tiene un fallo grave: hay un cortocircuito y además el común C está mal cableado.",
+            "Tu misión: Localiza qué cable une directamente el polo + con el - y corrige el montaje siguiendo el esquema."
+          ],
+          hints: [
+            "Elimina el cable directo entre BAT_POS y BAT_NEG, lleva BAT_POS a SPDT1_C y conecta cada salida (SPDT1_NC y SPDT1_NO) a una lámpara."
+          ],
+          presetWires: [
+            { from: "BAT_POS", to: "BAT_NEG", color: "#dc2626" },
+            { from: "BAT_POS", to: "SPDT1_NC", color: "#dc2626" },
+            { from: "SPDT1_C", to: "LP_A", color: "#f97316" },
+            { from: "SPDT1_NO", to: "L1_A", color: "#eab308" },
+            { from: "LP_B", to: "BAT_NEG", color: "#2563eb" },
+            { from: "L1_B", to: "BAT_NEG", color: "#2563eb" }
+          ],
+          validate: (wires, sim) => {
+            if (sim.shortCircuit) return { ok: false, msg: "¡Todavía hay un cortocircuito! Elimina el puente directo entre + y −." };
+            const ok =
+              pairConnected(wires, "BAT_POS", "SPDT1_C") &&
+              pairConnected(wires, "SPDT1_NC", "LP_A") &&
+              pairConnected(wires, "SPDT1_NO", "L1_A") &&
+              pairConnected(wires, "LP_B", "BAT_NEG") &&
+              pairConnected(wires, "L1_B", "BAT_NEG");
+            if (!ok) return { ok: false, msg: "Asegúrate de que BAT_POS vaya a SPDT1_C y cada salida gobierne LP o L1." };
+            return { ok: true, msg: "¡Cortocircuito eliminado y conmutador reparado!" };
+          }
+        },
+        {
+          id: 12,
+          title: "Reto 12",
+          imageSrc: "reto12.png",
+          paragraphs: [
+            "En la posición inicial del conmutador deben funcionar a la vez el motor (M) y una bombilla (L1). Al accionar el conmutador, ambos se detienen y se ilumina una segunda bombilla (L2).",
+            "Reflexiona: ¿Cómo deben conectarse M y L1 entre sí en su rama para que los dos reciban toda la tensión de la pila?"
+          ],
+          hints: [
+            "Conecta BAT_POS a SPDT1_C; une SPDT1_NC con MOT_A y L1_A en paralelo, y SPDT1_NO con L2_A."
+          ],
+          presetWires: [],
+          validate: (wires, sim) => {
+            if (sim.shortCircuit) return { ok: false, msg: "¡Cortocircuito detectado!" };
+            const ok =
+              pairConnected(wires, "BAT_POS", "SPDT1_C") &&
+              pairConnected(wires, "SPDT1_NC", "MOT_A") &&
+              pairConnected(wires, "SPDT1_NC", "L1_A") &&
+              pairConnected(wires, "SPDT1_NO", "L2_A") &&
+              pairConnected(wires, "MOT_B", "BAT_NEG") &&
+              pairConnected(wires, "L1_B", "BAT_NEG") &&
+              pairConnected(wires, "L2_B", "BAT_NEG");
+            if (!ok) return { ok: false, msg: "Revisa que M y L1 estén en paralelo en la rama NC y L2 en la rama NO." };
+            return { ok: true, msg: "¡Excelente! M y L1 funcionan juntos en reposo y L2 toma el relevo al conmutar." };
+          }
+        },
+        {
+          id: 13,
+          title: "Reto 13",
+          imageSrc: "reto13.png",
+          paragraphs: [
+            "Cuando subes una escalera o cruzas un pasillo largo, enciendes la luz al entrar y la apagas al salir desde otro interruptor distinto. Monta este clásico circuito conmutado usando los dos conmutadores y una bombilla (L1).",
+            "Ponlo a prueba: Comprueba que puedes encender y apagar L1 indistintamente desde cualquiera de los dos conmutadores."
+          ],
+          hints: [
+            "Une los dos contactos NC entre sí (SPDT1_NC ↔ SPDT2_NC) y los dos contactos NO entre sí (SPDT1_NO ↔ SPDT2_NO)."
+          ],
+          presetWires: [],
+          validate: (wires, sim) => {
+            if (sim.shortCircuit) return { ok: false, msg: "¡Cortocircuito detectado!" };
+            const ok =
+              pairConnected(wires, "BAT_POS", "SPDT1_C") &&
+              pairConnected(wires, "SPDT1_NC", "SPDT2_NC") &&
+              pairConnected(wires, "SPDT1_NO", "SPDT2_NO") &&
+              pairConnected(wires, "SPDT2_C", "L1_A") &&
+              pairConnected(wires, "L1_B", "BAT_NEG");
+            if (!ok) return { ok: false, msg: "Conecta BAT_POS → SPDT1_C, enlaza NC-NC y NO-NO entre conmutadores, y lleva SPDT2_C → L1_A." };
+            return { ok: true, msg: "¡Clásico de escalera completado! Controla L1 desde ambos conmutadores." };
+          }
+        },
+        {
+          id: 14,
+          title: "Reto 14",
+          imageSrc: "reto14.png",
+          paragraphs: [
+            "Ampliamos el montaje conmutado anterior: ahora los dos conmutadores gobiernan el encendido y apagado simultáneo de tres puntos de luz (L1, L2 y L3) conectados en paralelo.",
+            "Pista: Resuelve primero la conmutación entre los dos conmutadores y lleva la salida del segundo hacia el grupo de tres bombillas en paralelo."
+          ],
+          hints: [
+            "Es igual que el cruce de dos conmutadores, pero desde SPDT2_C alimentas L1_A, L2_A y L3_A en paralelo."
+          ],
+          presetWires: [],
+          validate: (wires, sim) => {
+            if (sim.shortCircuit) return { ok: false, msg: "¡Cortocircuito detectado!" };
+            const swOk =
+              pairConnected(wires, "BAT_POS", "SPDT1_C") &&
+              pairConnected(wires, "SPDT1_NC", "SPDT2_NC") &&
+              pairConnected(wires, "SPDT1_NO", "SPDT2_NO");
+            const lampsOk =
+              pairConnected(wires, "SPDT2_C", "L1_A") &&
+              pairConnected(wires, "L1_A", "L2_A") &&
+              pairConnected(wires, "L2_A", "L3_A") &&
+              pairConnected(wires, "L1_B", "BAT_NEG") &&
+              pairConnected(wires, "L2_B", "BAT_NEG") &&
+              pairConnected(wires, "L3_B", "BAT_NEG");
+            if (!swOk || !lampsOk) return { ok: false, msg: "Conecta los dos conmutadores en escalera y lleva su salida a L1, L2 y L3 en paralelo." };
+            return { ok: true, msg: "¡Muy bien! Los dos conmutadores controlan las tres bombillas en paralelo." };
+          }
+        },
+        {
+          id: 15,
+          title: "Reto 15",
+          imageSrc: "reto15.png",
+          paragraphs: [
+            "¿Cómo consigue un coche teledirigido o un ascensor ir hacia delante y hacia atrás con una sola pila? Invirtiendo la polaridad que llega al motor. Selecciona 6 V en la pila y cablea los dos conmutadores para controlar el sentido de giro de M.",
+            "Observa: Fíjate en las flechas de giro del motor y en el sentido de los puntos de corriente cuando cambias un conmutador."
+          ],
+          hints: [
+            "Conecta ambos bornes NC a BAT_POS y ambos bornes NO a BAT_NEG; el motor M va entre SPDT1_C y SPDT2_C."
+          ],
+          presetWires: [],
+          validate: (wires, sim) => {
+            if (sim.shortCircuit) return { ok: false, msg: "¡Cortocircuito! Nunca unas un mismo borne NC/NO a + y − a la vez." };
+            const posOk = pairConnected(wires, "BAT_POS", "SPDT1_NC") && pairConnected(wires, "BAT_POS", "SPDT2_NC");
+            const negOk = pairConnected(wires, "BAT_NEG", "SPDT1_NO") && pairConnected(wires, "BAT_NEG", "SPDT2_NO");
+            const motOk = pairConnected(wires, "SPDT1_C", "MOT_A") && pairConnected(wires, "SPDT2_C", "MOT_B");
+            if (!posOk || !negOk || !motOk) return { ok: false, msg: "Une NC1 y NC2 a +, NO1 y NO2 a −, y coloca el motor M entre C1 y C2." };
+            return { ok: true, msg: "¡Inversor de giro operativo! Cambia un conmutador para invertir el sentido de M." };
+          }
+        },
+        {
+          id: 16,
+          title: "Reto 16",
+          imageSrc: "reto16.png",
+          paragraphs: [
+            "En el taller, una máquina necesita un interruptor general (I1) que enciende un piloto verde (LP) indicando que hay corriente, y un pulsador NC que detiene el motor (M) mientras se mantiene pulsado sin apagar el piloto de red. Pon la pila a 6 V y móntalo.",
+            "Cuestión: ¿Por qué el pulsador NC debe ir solo en la rama del motor y no antes del piloto?"
+          ],
+          hints: [
+            "Tras el Interruptor 1 (SW1_B), deriva una rama a LP y otra rama hacia PNC_A → PNC_B → MOT_A."
+          ],
+          presetWires: [],
+          validate: (wires, sim) => {
+            if (sim.shortCircuit) return { ok: false, msg: "¡Cortocircuito detectado!" };
+            const lpOk = pairConnected(wires, "BAT_POS", "SW1_A") && pairConnected(wires, "SW1_B", "LP_A") && pairConnected(wires, "LP_B", "BAT_NEG");
+            const motBranchOk = pairConnected(wires, "SW1_B", "PNC_A") && pairConnected(wires, "PNC_B", "MOT_A") && pairConnected(wires, "MOT_B", "BAT_NEG");
+            if (!lpOk || !motBranchOk) return { ok: false, msg: "LP debe quedar directo tras SW1, y el pulsador NC solo en serie con el motor M." };
+            return { ok: true, msg: "¡Perfecto! El piloto LP permanece encendido y el pulsador NC frena solo el motor M." };
+          }
+        },
+        {
+          id: 17,
+          title: "Reto 17",
+          imageSrc: "reto17.png",
+          paragraphs: [
+            "Monta un sistema de seguridad con interruptor general (I1) y pulsador NA en serie con él: solo si I1 está activado y pulsas NA, deben funcionar a la vez el motor (M), una bombilla (L1) y el zumbador (Z) en paralelo.",
+            "Comprueba: ¿Qué ocurre si pulsas NA teniendo abierto I1?"
+          ],
+          hints: [
+            "Pon SW1 y PNA en serie (BAT_POS → SW1_A, SW1_B → PNA_A) y desde PNA_B alimenta M, L1 y Z en paralelo."
+          ],
+          presetWires: [],
+          validate: (wires, sim) => {
+            if (sim.shortCircuit) return { ok: false, msg: "¡Cortocircuito detectado!" };
+            const ctrlOk = pairConnected(wires, "BAT_POS", "SW1_A") && pairConnected(wires, "SW1_B", "PNA_A");
+            const parOk =
+              pairConnected(wires, "PNA_B", "MOT_A") &&
+              pairConnected(wires, "PNA_B", "L1_A") &&
+              pairConnected(wires, "PNA_B", "BUZ_POS") &&
+              pairConnected(wires, "MOT_B", "BAT_NEG") &&
+              pairConnected(wires, "L1_B", "BAT_NEG") &&
+              pairConnected(wires, "BUZ_NEG", "BAT_NEG");
+            if (!ctrlOk || !parOk) return { ok: false, msg: "Coloca SW1 y pulsador NA en serie y conecta M, L1 y Z en paralelo tras el pulsador." };
+            return { ok: true, msg: "¡Sistema de seguridad listo! Requiere interruptor 1 y pulsador NA." };
+          }
+        },
+        {
+          id: 18,
+          title: "Reto 18",
+          imageSrc: null,
+          paragraphs: [
+            "Esta vez no hay esquema de ayuda: ¡tú eres quien diseña!",
+            "Realiza el cableado de un circuito con dos interruptores en paralelo de forma que, al accionar cualquiera de los dos (o ambos), se enciendan tres bombillas (L1, L2 y L3) también conectadas en paralelo.",
+            "Cuando termines: Abre el panel Esquema autogenerado para comprobar cómo ha quedado tu diseño traducido a simbología normalizada."
+          ],
+          hints: [
+            "Une BAT_POS a SW1_A y SW2_A; une SW1_B y SW2_B entre sí y lleva esa salida común a L1_A, L2_A y L3_A."
+          ],
+          presetWires: [],
+          validate: (wires, sim) => {
+            if (sim.shortCircuit) return { ok: false, msg: "¡Cortocircuito detectado!" };
+            const swPar =
+              pairConnected(wires, "BAT_POS", "SW1_A") &&
+              pairConnected(wires, "BAT_POS", "SW2_A") &&
+              pairConnected(wires, "SW1_B", "SW2_B");
+            const lampsPar =
+              pairConnected(wires, "SW1_B", "L1_A") &&
+              pairConnected(wires, "L1_A", "L2_A") &&
+              pairConnected(wires, "L2_A", "L3_A") &&
+              pairConnected(wires, "L1_B", "BAT_NEG") &&
+              pairConnected(wires, "L2_B", "BAT_NEG") &&
+              pairConnected(wires, "L3_B", "BAT_NEG");
+            if (!swPar || !lampsPar) return { ok: false, msg: "Conecta SW1 y SW2 en paralelo y alimenta L1, L2 y L3 en paralelo." };
+            return { ok: true, msg: "¡Diseño excelente! Dos interruptores en paralelo gobiernan las tres bombillas." };
+          }
+        },
+        {
+          id: 19,
+          title: "Reto 19",
+          imageSrc: null,
+          paragraphs: [
+            "Diseña y cablea directamente sobre el entrenador un circuito con un interruptor general y un conmutador que gobierna cuatro receptores:",
+            "• Con el interruptor general activo y el conmutador en su posición inicial (NC), deben funcionar a la vez el motor (M) y una bombilla (L1).",
+            "• Al cambiar el conmutador (NO), se apagan los anteriores y deben activarse simultáneamente el zumbador (Z) y otra bombilla (L2).",
+            "Pista: Cuida mucho el orden de los cables y la polaridad del zumbador."
+          ],
+          hints: [
+            "Lleva BAT_POS → SW1_A → SW1_B → SPDT1_C; conecta SPDT1_NC a M y L1 en paralelo, y SPDT1_NO a Z y L2 en paralelo."
+          ],
+          presetWires: [],
+          validate: (wires, sim) => {
+            if (sim.shortCircuit) return { ok: false, msg: "¡Cortocircuito detectado!" };
+            const genOk = pairConnected(wires, "BAT_POS", "SW1_A") && pairConnected(wires, "SW1_B", "SPDT1_C");
+            const ncOk = pairConnected(wires, "SPDT1_NC", "MOT_A") && pairConnected(wires, "SPDT1_NC", "L1_A");
+            const noOk = pairConnected(wires, "SPDT1_NO", "BUZ_POS") && pairConnected(wires, "SPDT1_NO", "L2_A");
+            const retOk =
+              pairConnected(wires, "MOT_B", "BAT_NEG") &&
+              pairConnected(wires, "L1_B", "BAT_NEG") &&
+              pairConnected(wires, "BUZ_NEG", "BAT_NEG") &&
+              pairConnected(wires, "L2_B", "BAT_NEG");
+            if (!genOk || !ncOk || !noOk || !retOk) {
+              return { ok: false, msg: "Revisa el interruptor general, el común C del conmutador y las dos parejas en paralelo (M+L1 y Z+L2)." };
+            }
+            return { ok: true, msg: "¡Reto de diseño superado! Control completo de cuatro receptores." };
+          }
+        },
+        {
+          id: 20,
+          title: "Reto 20",
+          imageSrc: null,
+          paragraphs: [
+            "Ejercicio final sin esquema previo: lee con atención y monta el circuito completo sobre el entrenador.",
+            "Ajusta la fuente a 9 V y conecta el polo positivo (+) al borne común (C) del Conmutador 1. Desde la posición de reposo (NC) del Conmutador 1 alimenta en paralelo la bombilla L1 y el motor M; desde la posición accionada (NO) del Conmutador 1 alimenta el pulsador NA, y a la salida de este pulsador conecta en paralelo la lámpara piloto LP y el zumbador Z (respetando + y −). Finalmente, une los retornos de todos los receptores al polo negativo (−) de la pila.",
+            "Comprueba el funcionamiento en ambas posiciones del conmutador y al accionar el pulsador NA antes de pulsar Comprobar montaje."
+          ],
+          hints: [
+            "Conecta BAT_POS → SPDT1_C; une SPDT1_NC con L1_A y MOT_A; une SPDT1_NO → PNA_A, y desde PNA_B alimenta LP_A y BUZ_POS.",
+            "No olvides llevar los bornes inferiores de L1, M, LP y BUZ_NEG al polo negativo BAT_NEG."
+          ],
+          presetWires: [],
+          validate: (wires, sim) => {
+            if (sim.shortCircuit) return { ok: false, msg: "¡Cortocircuito detectado! Revisa que no haya un puente directo entre + y −." };
+            const baseOk = pairConnected(wires, "BAT_POS", "SPDT1_C");
+            const ncGroupOk = pairConnected(wires, "SPDT1_NC", "L1_A") && pairConnected(wires, "SPDT1_NC", "MOT_A");
+            const noGroupOk =
+              pairConnected(wires, "SPDT1_NO", "PNA_A") &&
+              pairConnected(wires, "PNA_B", "LP_A") &&
+              pairConnected(wires, "PNA_B", "BUZ_POS");
+            const negOk =
+              pairConnected(wires, "L1_B", "BAT_NEG") &&
+              pairConnected(wires, "MOT_B", "BAT_NEG") &&
+              pairConnected(wires, "LP_B", "BAT_NEG") &&
+              pairConnected(wires, "BUZ_NEG", "BAT_NEG");
+            if (!baseOk || !ncGroupOk || !noGroupOk || !negOk) {
+              return { ok: false, msg: "Revisa la rama NC (L1 y M en paralelo), la rama NO (pulsador NA con LP y Z en paralelo) y los retornos a −." };
+            }
+            if (Number(state.voltage) !== 9) {
+              return { ok: false, msg: "Las conexiones están bien, pero recuerda ajustar la pila a 9 V." };
+            }
+            return { ok: true, msg: "¡Enhorabuena! Has completado el ejercicio final del Reto 20." };
+          }
+        }
+      ];
+
+      // Estado persistente y en memoria (sin modos separados: siempre montaje + simulación activa)
+      const defaultState = () => ({
+        currentChallengeId: 1,
+        wireActionMode: "recolor",
+        leftDrawerOpen: false,
+        rightDrawerOpen: false,
+        voltage: 4.5,
+        wireColor: "#dc2626",
+        showLabels: true,
+        voltmeterActive: false,
+        soundEnabled: true,
+        zoomLevel: 1,
+        panOffset: { x: 0, y: 0 },
+        probeRed: null,
+        probeBlack: null,
+        activeProbeSelect: "red",
+        switches: {
+          SW1: false,
+          SW2: false,
+          PNA: false,
+          PNC: true
+        },
+        spdtPos: {
+          SPDT1: 0,
+          SPDT2: 0
+        },
+        customImages: {},
+        challenges: {}
+      });
+
+      let state = loadState();
+      let pendingWireStartTerminal = null;
+      let draggingWireFromTerminal = null;
+      let dragPointerSvgCoords = null;
+      let hoveredSnapTerminalId = null;
+      let highlightedWireId = null;
+      let didDragMove = false;
+      let pointerDownClientPos = null;
+      let isPanningBoard = false;
+      let panStartClient = { x: 0, y: 0 };
+      let panStartOffset = { x: 0, y: 0 };
+      let audioCtx = null;
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return defaultState();
+          const parsed = JSON.parse(raw);
+          return {
+            ...defaultState(),
+            ...parsed,
+            panOffset: { x: 0, y: 0, ...(parsed.panOffset || {}) },
+            switches: { ...defaultState().switches, ...(parsed.switches || {}) },
+            spdtPos: { ...defaultState().spdtPos, ...(parsed.spdtPos || {}) },
+            customImages: parsed.customImages || {},
+            challenges: parsed.challenges || {}
+          };
+        } catch (err) {
+          console.warn("No se pudo leer localStorage:", err);
+          return defaultState();
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          console.warn("No se pudo guardar en localStorage:", err);
+        }
+      }
+
+      function getCurrentChallenge() {
+        return CHALLENGES.find((c) => c.id === state.currentChallengeId) || CHALLENGES[0];
+      }
+
+      function ensureChallengeRecord(challenge) {
+        if (!state.challenges[challenge.id]) {
+          const initialWires = (challenge.presetWires || []).map((w, idx) => ({
+            id: "w_" + challenge.id + "_" + (idx + 1) + "_" + Math.random().toString(36).slice(2, 6),
+            from: w.from,
+            to: w.to,
+            color: w.color || "#dc2626"
+          }));
+          state.challenges[challenge.id] = {
+            wires: initialWires,
+            undoStack: [],
+            redoStack: [],
+            completed: false,
+            attempts: 0,
+            hintLevel: 0,
+            notes: ""
+          };
+        } else {
+          const rec = state.challenges[challenge.id];
+          if (!Array.isArray(rec.undoStack)) rec.undoStack = [];
+          if (!Array.isArray(rec.redoStack)) rec.redoStack = [];
+        }
+        return state.challenges[challenge.id];
+      }
+
+      function pushUndoSnapshot(rec) {
+        rec.undoStack.push(JSON.parse(JSON.stringify(rec.wires || [])));
+        if (rec.undoStack.length > 40) rec.undoStack.shift();
+        rec.redoStack = [];
+      }
+
+      function undoLastAction() {
+        const rec = ensureChallengeRecord(getCurrentChallenge());
+        if (!rec.undoStack || rec.undoStack.length === 0) return;
+        rec.redoStack.push(JSON.parse(JSON.stringify(rec.wires || [])));
+        rec.wires = rec.undoStack.pop();
+        rec.completed = false;
+        saveState();
+        renderAll();
+      }
+
+      function redoLastAction() {
+        const rec = ensureChallengeRecord(getCurrentChallenge());
+        if (!rec.redoStack || rec.redoStack.length === 0) return;
+        rec.undoStack.push(JSON.parse(JSON.stringify(rec.wires || [])));
+        rec.wires = rec.redoStack.pop();
+        rec.completed = false;
+        saveState();
+        renderAll();
+      }
+
+      function playBuzzerBeep(shouldPlay) {
+        if (!state.soundEnabled || !shouldPlay) return;
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            audioCtx = new Ctx();
+          }
+          if (audioCtx.state === "suspended") {
+            audioCtx.resume();
+          }
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(520, audioCtx.currentTime);
+          gain.gain.setValueAtTime(0.035, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.16);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.17);
+        } catch (e) {
+          // Ignorar restricciones de audio del navegador
+        }
+      }
+
+      function getActiveInternalBridges() {
+        const bridges = [];
+        if (state.switches.SW1) bridges.push(["SW1_A", "SW1_B"]);
+        if (state.switches.SW2) bridges.push(["SW2_A", "SW2_B"]);
+        if (state.switches.PNA) bridges.push(["PNA_A", "PNA_B"]);
+        if (state.switches.PNC) bridges.push(["PNC_A", "PNC_B"]);
+
+        if (state.spdtPos.SPDT1 === 0) {
+          bridges.push(["SPDT1_C", "SPDT1_NC"]);
+        } else {
+          bridges.push(["SPDT1_C", "SPDT1_NO"]);
+        }
+
+        if (state.spdtPos.SPDT2 === 0) {
+          bridges.push(["SPDT2_C", "SPDT2_NC"]);
+        } else {
+          bridges.push(["SPDT2_C", "SPDT2_NO"]);
+        }
+        return bridges;
+      }
+
+      function solveCircuit() {
+        const challenge = getCurrentChallenge();
+        const rec = ensureChallengeRecord(challenge);
+        const wires = rec.wires || [];
+        const vBat = Number(state.voltage) || 4.5;
+
+        const termIds = Object.keys(TERMINALS);
+        const parent = {};
+        termIds.forEach((id) => {
+          parent[id] = id;
+        });
+
+        function find(x) {
+          while (parent[x] !== x) {
+            parent[x] = parent[parent[x]];
+            x = parent[x];
+          }
+          return x;
+        }
+
+        function union(a, b) {
+          const ra = find(a);
+          const rb = find(b);
+          if (ra !== rb) parent[ra] = rb;
+        }
+
+        wires.forEach((w) => {
+          if (parent[w.from] && parent[w.to]) {
+            union(w.from, w.to);
+          }
+        });
+
+        getActiveInternalBridges().forEach(([a, b]) => union(a, b));
+
+        const posRoot = find("BAT_POS");
+        const negRoot = find("BAT_NEG");
+        const shortCircuit = posRoot === negRoot;
+
+        // Asignamos un potencial relativo según la cercanía a + o - cuando el circuito está abierto en un lado
+        // para que el motor pueda detectar inversión de polaridad al cambiar un conmutador
+        const nodeVoltages = {};
+        const distToPos = {};
+        const distToNeg = {};
+        const queuePos = ["BAT_POS"];
+        distToPos["BAT_POS"] = 0;
+        while (queuePos.length > 0) {
+          const curr = queuePos.shift();
+          const d = distToPos[curr];
+          wires.forEach((w) => {
+            const nxt = w.from === curr ? w.to : w.to === curr ? w.from : null;
+            if (nxt && (distToPos[nxt] === undefined || distToPos[nxt] > d + 1)) {
+              distToPos[nxt] = d + 1;
+              queuePos.push(nxt);
+            }
+          });
+          getActiveInternalBridges().forEach(([a, b]) => {
+            const nxt = a === curr ? b : b === curr ? a : null;
+            if (nxt && (distToPos[nxt] === undefined || distToPos[nxt] > d + 1)) {
+              distToPos[nxt] = d + 1;
+              queuePos.push(nxt);
+            }
+          });
+        }
+
+        const queueNeg = ["BAT_NEG"];
+        distToNeg["BAT_NEG"] = 0;
+        while (queueNeg.length > 0) {
+          const curr = queueNeg.shift();
+          const d = distToNeg[curr];
+          wires.forEach((w) => {
+            const nxt = w.from === curr ? w.to : w.to === curr ? w.from : null;
+            if (nxt && (distToNeg[nxt] === undefined || distToNeg[nxt] > d + 1)) {
+              distToNeg[nxt] = d + 1;
+              queueNeg.push(nxt);
+            }
+          });
+          getActiveInternalBridges().forEach(([a, b]) => {
+            const nxt = a === curr ? b : b === curr ? a : null;
+            if (nxt && (distToNeg[nxt] === undefined || distToNeg[nxt] > d + 1)) {
+              distToNeg[nxt] = d + 1;
+              queueNeg.push(nxt);
+            }
+          });
+        }
+
+        // Resolutor nodal resistivo para calcular potenciales reales en serie, paralelo y mixtos
+        const netNodes = [];
+        const netIndex = {};
+        termIds.forEach((id) => {
+          const r = find(id);
+          if (!(r in netIndex)) {
+            netIndex[r] = netNodes.length;
+            netNodes.push(r);
+          }
+        });
+
+        const nCount = netNodes.length;
+        const posNet = netIndex[posRoot];
+        const negNet = netIndex[negRoot];
+
+        // Determinar qué redes tienen conexión real a + o a - (por cables y mandos cerrados)
+        const reachableFromPos = new Set([posNet]);
+        const reachableFromNeg = new Set([negNet]);
+        const adjNets = Array.from({ length: nCount }, () => new Set());
+        wires.forEach((w) => {
+          if (TERMINALS[w.from] && TERMINALS[w.to]) {
+            const iA = netIndex[find(w.from)];
+            const iB = netIndex[find(w.to)];
+            if (iA !== iB) {
+              adjNets[iA].add(iB);
+              adjNets[iB].add(iA);
+            }
+          }
+        });
+        const qP = [posNet];
+        while (qP.length) {
+          const u = qP.shift();
+          adjNets[u].forEach((v) => {
+            if (!reachableFromPos.has(v)) {
+              reachableFromPos.add(v);
+              qP.push(v);
+            }
+          });
+        }
+        const qN = [negNet];
+        while (qN.length) {
+          const u = qN.shift();
+          adjNets[u].forEach((v) => {
+            if (!reachableFromNeg.has(v)) {
+              reachableFromNeg.add(v);
+              qN.push(v);
+            }
+          });
+        }
+
+        const solvedNetVolt = Array(nCount).fill(null);
+        if (shortCircuit) {
+          netNodes.forEach((_, idx) => {
+            solvedNetVolt[idx] = idx === posNet ? vBat : 0;
+          });
+        } else {
+          // Construimos sistema lineal G * V = I sobre las redes (cada red ya agrupa terminales unidos por cables o mandos cerrados)
+          const G = Array.from({ length: nCount }, () => Array(nCount).fill(0));
+          const rhs = Array(nCount).fill(0);
+          const gLeak = 1e-6;
+
+          LOAD_PAIRS.forEach((lp) => {
+            const nA = netIndex[find(lp.a)];
+            const nB = netIndex[find(lp.b)];
+            if (nA === nB) return;
+            const g = 1 / lp.r;
+            G[nA][nA] += g;
+            G[nB][nB] += g;
+            G[nA][nB] -= g;
+            G[nB][nA] -= g;
+          });
+
+          for (let i = 0; i < nCount; i++) {
+            G[i][i] += gLeak;
+          }
+
+          // Fijamos tensión de fuente en posNet (vBat) y negNet (0) mediante penalización fuerte
+          const bigG = 1e6;
+          G[posNet][posNet] += bigG;
+          rhs[posNet] += bigG * vBat;
+          G[negNet][negNet] += bigG;
+          rhs[negNet] += bigG * 0;
+
+          // Eliminación gaussiana con pivoteo parcial
+          for (let col = 0; col < nCount; col++) {
+            let pivot = col;
+            for (let row = col + 1; row < nCount; row++) {
+              if (Math.abs(G[row][col]) > Math.abs(G[pivot][col])) {
+                pivot = row;
+              }
+            }
+            const tmpRow = G[col];
+            G[col] = G[pivot];
+            G[pivot] = tmpRow;
+            const tmpRhs = rhs[col];
+            rhs[col] = rhs[pivot];
+            rhs[pivot] = tmpRhs;
+
+            const div = G[col][col] || 1e-12;
+            for (let row = col + 1; row < nCount; row++) {
+              const factor = G[row][col] / div;
+              rhs[row] -= factor * rhs[col];
+              for (let k = col; k < nCount; k++) {
+                G[row][k] -= factor * G[col][k];
+              }
+            }
+          }
+
+          const xSol = Array(nCount).fill(0);
+          for (let i = nCount - 1; i >= 0; i--) {
+            let sum = rhs[i];
+            for (let k = i + 1; k < nCount; k++) {
+              sum -= G[i][k] * xSol[k];
+            }
+            xSol[i] = sum / (G[i][i] || 1e-12);
+          }
+
+          // Comprobar qué redes participan realmente en un camino entre + y - a través de receptores
+          const loadAdj = Array.from({ length: nCount }, () => []);
+          LOAD_PAIRS.forEach((lp) => {
+            const u = netIndex[find(lp.a)];
+            const v = netIndex[find(lp.b)];
+            if (u !== v) {
+              loadAdj[u].push(v);
+              loadAdj[v].push(u);
+            }
+          });
+
+          const onActiveLoop = new Set([posNet, negNet]);
+          const seenFromPos = new Set([posNet]);
+          const qFromPos = [posNet];
+          while (qFromPos.length > 0) {
+            const curr = qFromPos.shift();
+            loadAdj[curr].forEach((nxt) => {
+              if (!seenFromPos.has(nxt)) {
+                seenFromPos.add(nxt);
+                qFromPos.push(nxt);
+              }
+            });
+          }
+
+          const seenFromNeg = new Set([negNet]);
+          const qFromNeg = [negNet];
+          while (qFromNeg.length > 0) {
+            const curr = qFromNeg.shift();
+            loadAdj[curr].forEach((nxt) => {
+              if (!seenFromNeg.has(nxt)) {
+                seenFromNeg.add(nxt);
+                qFromNeg.push(nxt);
+              }
+            });
+          }
+
+          for (let i = 0; i < nCount; i++) {
+            if (seenFromPos.has(i) && seenFromNeg.has(i)) {
+              onActiveLoop.add(i);
+            }
+          }
+
+          for (let i = 0; i < nCount; i++) {
+            if (i === posNet) {
+              solvedNetVolt[i] = vBat;
+            } else if (i === negNet) {
+              solvedNetVolt[i] = 0;
+            } else if (onActiveLoop.has(i) && reachableFromPos.has(posNet) && reachableFromNeg.has(negNet)) {
+              solvedNetVolt[i] = Number(xSol[i].toFixed(4));
+            } else {
+              solvedNetVolt[i] = null;
+            }
+          }
+        }
+
+        termIds.forEach((id) => {
+          const idx = netIndex[find(id)];
+          nodeVoltages[id] = solvedNetVolt[idx];
+        });
+
+        const loadResults = {};
+        let totalCurrentA = 0;
+
+        LOAD_PAIRS.forEach((lp) => {
+          const va = nodeVoltages[lp.a];
+          const vb = nodeVoltages[lp.b];
+          let active = false;
+          let voltageDrop = 0;
+          let currentA = 0;
+          let reversed = false;
+          let polarity = 1;
+
+          if (!shortCircuit && va !== null && vb !== null) {
+            const diff = va - vb;
+            voltageDrop = Math.abs(diff);
+            if (voltageDrop > 0.05) {
+              currentA = voltageDrop / (lp.r * 12);
+              polarity = diff >= 0 ? 1 : -1;
+              if (lp.polarized) {
+                if (diff > 0.05) {
+                  active = true;
+                } else {
+                  reversed = true;
+                  currentA = 0;
+                }
+              } else {
+                active = true;
+              }
+              loadResults[lp.id] = {
+                active,
+                voltageDrop,
+                currentA,
+                reversed,
+                polarity,
+                va,
+                vb
+              };
+              if (active) {
+                totalCurrentA += currentA;
+              }
+              return;
+            }
+          } else if (!shortCircuit && lp.kind === "motor") {
+            // Si un borne del motor está conectado a + y el otro está en rama de conmutación hacia -, determinamos su polaridad
+            const dPosA = distToPos[lp.a];
+            const dNegA = distToNeg[lp.a];
+            const dPosB = distToPos[lp.b];
+            const dNegB = distToNeg[lp.b];
+            if (va === vBat && dNegB !== undefined && dPosB === undefined) {
+              active = true;
+              voltageDrop = vBat;
+              currentA = vBat / (lp.r * 12);
+              polarity = 1;
+            } else if (vb === vBat && dNegA !== undefined && dPosA === undefined) {
+              active = true;
+              voltageDrop = vBat;
+              currentA = vBat / (lp.r * 12);
+              polarity = -1;
+            } else if (va === 0 && dPosB !== undefined && dNegB === undefined) {
+              active = true;
+              voltageDrop = vBat;
+              currentA = vBat / (lp.r * 12);
+              polarity = -1;
+            } else if (vb === 0 && dPosA !== undefined && dNegA === undefined) {
+              active = true;
+              voltageDrop = vBat;
+              currentA = vBat / (lp.r * 12);
+              polarity = 1;
+            }
+            if (active) {
+              totalCurrentA += currentA;
+              loadResults[lp.id] = {
+                active,
+                voltageDrop,
+                currentA,
+                reversed: false,
+                polarity,
+                va,
+                vb
+              };
+              return;
+            }
+          }
+
+          loadResults[lp.id] = {
+            active: false,
+            voltageDrop: 0,
+            currentA: 0,
+            reversed: false,
+            polarity,
+            va,
+            vb
+          };
+        });
+
+        const wireFlow = {};
+        wires.forEach((w) => {
+          const r = find(w.from);
+          const flows = !shortCircuit && totalCurrentA > 0.001 && (r === posRoot || r === negRoot);
+          const dir = r === posRoot ? "pos_to_neg" : r === negRoot ? "neg_to_pos" : "none";
+          wireFlow[w.id] = {
+            active: flows,
+            dir,
+            currentA: flows ? totalCurrentA : 0
+          };
+        });
+
+        return {
+          shortCircuit,
+          nodeVoltages,
+          loadResults,
+          wireFlow,
+          totalCurrentA
+        };
+      }
+
+      function getWireLetterMap(wires) {
+        const map = {};
+        wires.forEach((w, idx) => {
+          map[w.id] = String.fromCharCode(65 + (idx % 26)) + (idx >= 26 ? Math.floor(idx / 26) : "");
+        });
+        return map;
+      }
+
+      function setLeftDrawer(open) {
+        state.leftDrawerOpen = Boolean(open);
+        if (state.leftDrawerOpen && window.innerWidth < 640) {
+          state.rightDrawerOpen = false;
+        }
+        saveState();
+        applyDrawerStates();
+      }
+
+      function setRightDrawer(open) {
+        state.rightDrawerOpen = Boolean(open);
+        if (state.rightDrawerOpen && window.innerWidth < 640) {
+          state.leftDrawerOpen = false;
+        }
+        saveState();
+        applyDrawerStates();
+        if (state.rightDrawerOpen) {
+          renderSchematicAndList();
+        }
+      }
+
+      function applyDrawerStates() {
+        const leftEl = document.getElementById("leftDrawer");
+        const rightEl = document.getElementById("rightDrawer");
+        const arrowL = document.getElementById("edgeTabLeftArrow");
+        const arrowR = document.getElementById("edgeTabRightArrow");
+
+        if (state.leftDrawerOpen) {
+          leftEl.classList.remove("-translate-x-full", "opacity-0", "pointer-events-none");
+          leftEl.classList.add("translate-x-0", "opacity-100");
+          arrowL.style.transform = "rotate(180deg)";
+        } else {
+          leftEl.classList.add("-translate-x-full", "opacity-0", "pointer-events-none");
+          leftEl.classList.remove("translate-x-0", "opacity-100");
+          arrowL.style.transform = "rotate(0deg)";
+        }
+
+        if (state.rightDrawerOpen) {
+          rightEl.classList.remove("translate-x-full", "opacity-0", "pointer-events-none");
+          rightEl.classList.add("translate-x-0", "opacity-100");
+          arrowR.style.transform = "rotate(180deg)";
+        } else {
+          rightEl.classList.add("translate-x-full", "opacity-0", "pointer-events-none");
+          rightEl.classList.remove("translate-x-0", "opacity-100");
+          arrowR.style.transform = "rotate(0deg)";
+        }
+      }
+
+      function renderChallengeStrip() {
+        const strip = document.getElementById("challengeStrip");
+        strip.innerHTML = "";
+        CHALLENGES.forEach((ch) => {
+          const rec = state.challenges[ch.id];
+          const isDone = Boolean(rec && rec.completed);
+          const isCurrent = ch.id === state.currentChallengeId;
+
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.textContent = String(ch.id);
+          btn.title = `Reto ${ch.id}`;
+
+          let cls = "min-h-[30px] min-w-[30px] px-1.5 rounded-lg text-xs font-extrabold border transition cursor-pointer shrink-0 ";
+          if (isCurrent) {
+            cls += "bg-slate-900 text-white border-slate-900 shadow-2xs";
+          } else if (isDone) {
+            cls += "bg-emerald-100 text-emerald-900 border-emerald-300 hover:bg-emerald-200";
+          } else {
+            cls += "bg-white text-slate-700 border-slate-200 hover:bg-slate-100";
+          }
+          btn.className = cls;
+          btn.addEventListener("click", () => selectChallenge(ch.id));
+          strip.appendChild(btn);
+        });
+      }
+
+      function buildFallbackSchematicSvg(challengeId) {
+        // Réplicas vectoriales exactas de las 17 imágenes subidas (Crocodile Clips / simulador de clase)
+        const bat = (vTxt) => `
+          <line x1="48" y1="24" x2="48" y2="70" stroke="#111827" stroke-width="1.8"/>
+          <line x1="34" y1="70" x2="62" y2="70" stroke="#111827" stroke-width="2.2"/>
+          <line x1="41" y1="76" x2="55" y2="76" stroke="#111827" stroke-width="3"/>
+          <line x1="48" y1="78" x2="48" y2="88" stroke="#111827" stroke-width="1.6" stroke-dasharray="2 2"/>
+          <line x1="34" y1="90" x2="62" y2="90" stroke="#111827" stroke-width="2.2"/>
+          <line x1="41" y1="96" x2="55" y2="96" stroke="#111827" stroke-width="3"/>
+          <line x1="48" y1="96" x2="48" y2="146" stroke="#111827" stroke-width="1.8"/>
+          <text x="53" y="66" font-size="11" font-weight="bold" fill="#111827">+</text>
+          <text x="8" y="88" font-size="11" font-family="sans-serif" fill="#1e3a8a">${vTxt}</text>
+          <g transform="translate(38,54)">
+            <line x1="10" y1="7" x2="4" y2="7" stroke="#111827" stroke-width="1.3"/>
+            <rect x="3" y="0" width="4" height="7" fill="#ef4444" stroke="#111827" stroke-width="0.6"/>
+            <rect x="3" y="2.5" width="4" height="2" fill="#111827"/>
+          </g>
+        `;
+        const probeAt = (x, y) => `
+          <g transform="translate(${x},${y})">
+            <rect x="-2" y="-9" width="4" height="7" fill="#ef4444" stroke="#111827" stroke-width="0.6"/>
+            <rect x="-2" y="-6.5" width="4" height="2" fill="#111827"/>
+          </g>
+        `;
+        const rockerBox = (x, y, tiltedRight = false) => `
+          <rect x="${x}" y="${y}" width="26" height="30" fill="#e5e7eb" stroke="#111827" stroke-width="1.2"/>
+          <polygon points="${x + 7},${y + 6} ${x + 19},${y + 6} ${tiltedRight ? x + 21 : x + 17},${y + 23} ${tiltedRight ? x + 9 : x + 5},${y + 23}" fill="#ffffff" stroke="#111827" stroke-width="1.2"/>
+          <polygon points="${x + 19},${y + 6} ${x + 21},${y + 8} ${tiltedRight ? x + 23 : x + 19},${y + 25} ${tiltedRight ? x + 21 : x + 17},${y + 23}" fill="#9ca3af" stroke="#111827" stroke-width="0.9"/>
+        `;
+        const pushBox = (x, y) => `
+          <rect x="${x}" y="${y}" width="32" height="22" fill="#d1d5db" stroke="#111827" stroke-width="1.3"/>
+          <polyline points="${x + 32},${y + 2} ${x + 34},${y + 2} ${x + 34},${y + 24} ${x + 2},${y + 24} ${x + 2},${y + 22}" fill="none" stroke="#6b7280" stroke-width="1.5"/>
+          <text x="${x + 16}" y="${y + 15}" text-anchor="middle" font-size="10" font-family="sans-serif" fill="#111827">Push</text>
+        `;
+        const swOpen = (x1, y) => `
+          <circle cx="${x1}" cy="${y}" r="2.6" fill="#ffffff" stroke="#111827" stroke-width="1.5"/>
+          <line x1="${x1 + 2.5}" y1="${y - 0.8}" x2="${x1 + 23}" y2="${y - 6}" stroke="#111827" stroke-width="1.6"/>
+          <circle cx="${x1 + 26}" cy="${y}" r="2.6" fill="#ffffff" stroke="#111827" stroke-width="1.5"/>
+        `;
+        const pushNA = (x1, y) => `
+          <circle cx="${x1}" cy="${y}" r="2.6" fill="#ffffff" stroke="#111827" stroke-width="1.5"/>
+          <circle cx="${x1 + 26}" cy="${y}" r="2.6" fill="#ffffff" stroke="#111827" stroke-width="1.5"/>
+          <line x1="${x1 - 2}" y1="${y - 6}" x2="${x1 + 28}" y2="${y - 6}" stroke="#111827" stroke-width="1.6"/>
+          <line x1="${x1 + 13}" y1="${y - 11}" x2="${x1 + 13}" y2="${y - 6}" stroke="#111827" stroke-width="1.6"/>
+        `;
+        const pushNC = (x1, y) => `
+          <circle cx="${x1}" cy="${y}" r="2.6" fill="#ffffff" stroke="#111827" stroke-width="1.5"/>
+          <circle cx="${x1 + 26}" cy="${y}" r="2.6" fill="#ffffff" stroke="#111827" stroke-width="1.5"/>
+          <line x1="${x1 - 2}" y1="${y + 3}" x2="${x1 + 28}" y2="${y + 3}" stroke="#111827" stroke-width="1.6"/>
+          <line x1="${x1 + 13}" y1="${y - 5}" x2="${x1 + 13}" y2="${y + 3}" stroke="#111827" stroke-width="1.6"/>
+        `;
+        const bulb = (cx, cy, lit = false) => `
+          <circle cx="${cx}" cy="${cy}" r="11" fill="${lit ? "#fef08a" : "#ffffff"}" stroke="#111827" stroke-width="1.6"/>
+          <line x1="${cx - 7.5}" y1="${cy - 7.5}" x2="${cx + 7.5}" y2="${cy + 7.5}" stroke="#111827" stroke-width="1.3"/>
+          <line x1="${cx + 7.5}" y1="${cy - 7.5}" x2="${cx - 7.5}" y2="${cy + 7.5}" stroke="#111827" stroke-width="1.3"/>
+        `;
+        const motor = (cx, cy) => `
+          <circle cx="${cx}" cy="${cy}" r="14" fill="#22c55e" stroke="#111827" stroke-width="1.6"/>
+          <line x1="${cx + 10}" y1="${cy - 10}" x2="${cx + 19}" y2="${cy - 19}" stroke="#111827" stroke-width="1.5"/>
+          <text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="12" font-family="sans-serif" fill="#111827">M</text>
+        `;
+        const buzzerRight = (x, cy) => `
+          <path d="M ${x},${cy - 13} A 13,13 0 0,0 ${x},${cy + 13} Z" fill="#22c55e" stroke="#111827" stroke-width="1.6"/>
+        `;
+        const buzzerTop = (cx, y) => `
+          <path d="M ${cx - 13},${y} A 13,13 0 0,0 ${cx + 13},${y} Z" fill="#22c55e" stroke="#111827" stroke-width="1.6"/>
+        `;
+
+        const map = {
+          // reto01.png
+          1: `<svg viewBox="0 0 330 165" class="w-full h-auto bg-white">${bat("4.5V")}
+            <line x1="48" y1="24" x2="155" y2="24" stroke="#111827" stroke-width="1.8"/>
+            ${probeAt(140, 24)}
+            ${swOpen(155, 24)}
+            ${rockerBox(155, 34, false)}
+            <line x1="181" y1="24" x2="295" y2="24" stroke="#111827" stroke-width="1.8"/>
+            <line x1="295" y1="24" x2="295" y2="74" stroke="#111827" stroke-width="1.8"/>
+            ${bulb(295, 85, false)}
+            <line x1="295" y1="96" x2="295" y2="146" stroke="#111827" stroke-width="1.8"/>
+            <line x1="48" y1="146" x2="295" y2="146" stroke="#111827" stroke-width="1.8"/>
+          </svg>`,
+
+          // reto02.png
+          2: `<svg viewBox="0 0 330 165" class="w-full h-auto bg-white">${bat("4.5V")}
+            <line x1="48" y1="24" x2="155" y2="24" stroke="#111827" stroke-width="1.8"/>
+            ${probeAt(140, 24)}
+            ${pushNA(155, 24)}
+            ${pushBox(152, 34)}
+            <line x1="181" y1="24" x2="275" y2="24" stroke="#111827" stroke-width="1.8"/>
+            <polyline points="275,24 275,78 292,78" fill="none" stroke="#111827" stroke-width="1.8"/>
+            <polyline points="292,92 275,92 275,146" fill="none" stroke="#111827" stroke-width="1.8"/>
+            ${buzzerRight(302, 85)}
+            <line x1="48" y1="146" x2="275" y2="146" stroke="#111827" stroke-width="1.8"/>
+          </svg>`,
+
+          // reto03.png
+          3: `<svg viewBox="0 0 330 165" class="w-full h-auto bg-white">${bat("4.5V")}
+            <line x1="48" y1="24" x2="155" y2="24" stroke="#111827" stroke-width="1.8"/>
+            ${probeAt(134, 24)}
+            ${pushNC(155, 24)}
+            ${pushBox(152, 36)}
+            ${probeAt(218, 24)}
+            <line x1="181" y1="24" x2="275" y2="24" stroke="#111827" stroke-width="1.8"/>
+            <line x1="275" y1="24" x2="275" y2="74" stroke="#111827" stroke-width="1.8"/>
+            ${bulb(275, 85, true)}
+            <text x="298" y="89" font-size="11" font-family="sans-serif" fill="#1e3a8a">LP</text>
+            <line x1="275" y1="96" x2="275" y2="146" stroke="#111827" stroke-width="1.8"/>
+            <line x1="48" y1="146" x2="275" y2="146" stroke="#111827" stroke-width="1.8"/>
+          </svg>`,
+
+          // reto04.png
+          4: `<svg viewBox="0 0 330 165" class="w-full h-auto bg-white">${bat("6V")}
+            <line x1="48" y1="24" x2="155" y2="24" stroke="#111827" stroke-width="1.8"/>
+            ${probeAt(132, 24)}
+            ${swOpen(155, 24)}
+            ${rockerBox(155, 34, false)}
+            <line x1="181" y1="24" x2="275" y2="24" stroke="#111827" stroke-width="1.8"/>
+            <line x1="275" y1="24" x2="275" y2="71" stroke="#111827" stroke-width="1.8"/>
+            ${motor(275, 85)}
+            <line x1="275" y1="99" x2="275" y2="146" stroke="#111827" stroke-width="1.8"/>
+            <line x1="48" y1="146" x2="275" y2="146" stroke="#111827" stroke-width="1.8"/>
+          </svg>`,
+
+          // reto05.png
+          5: `<svg viewBox="0 0 340 165" class="w-full h-auto bg-white">${bat("4.5V")}
+            <line x1="48" y1="24" x2="132" y2="24" stroke="#111827" stroke-width="1.8"/>
+            ${probeAt(118, 24)}
+            <circle cx="132" cy="24" r="2.6" fill="#fff" stroke="#111827" stroke-width="1.5"/>
+            <line x1="134" y1="23" x2="154" y2="16" stroke="#111827" stroke-width="1.6"/>
+            <circle cx="156" cy="16" r="2.6" fill="#fff" stroke="#111827" stroke-width="1.5"/>
+            <circle cx="156" cy="30" r="2.6" fill="#fff" stroke="#111827" stroke-width="1.5"/>
+            ${rockerBox(131, 38, false)}
+            ${probeAt(175, 16)}
+            <line x1="159" y1="16" x2="310" y2="16" stroke="#111827" stroke-width="1.8"/>
+            <line x1="159" y1="30" x2="232" y2="30" stroke="#111827" stroke-width="1.8"/>
+            <line x1="232" y1="30" x2="232" y2="71" stroke="#111827" stroke-width="1.8"/>
+            ${motor(232, 85)}
+            <line x1="232" y1="99" x2="232" y2="146" stroke="#111827" stroke-width="1.8"/>
+            <line x1="310" y1="16" x2="310" y2="74" stroke="#111827" stroke-width="1.8"/>
+            ${bulb(310, 85, true)}
+            <line x1="310" y1="96" x2="310" y2="146" stroke="#111827" stroke-width="1.8"/>
+            <line x1="48" y1="146" x2="310" y2="146" stroke="#111827" stroke-width="1.8"/>
+          </svg>`,
+
+          // reto06.png
+          6: `<svg viewBox="0 0 330 165" class="w-full h-auto bg-white">${bat("4.5V")}
+            <line x1="48" y1="24" x2="165" y2="24" stroke="#111827" stroke-width="1.8"/>
+            ${probeAt(140, 24)}
+            ${swOpen(165, 24)}
+            ${rockerBox(162, 34, false)}
+            <polyline points="191,24 252,24 252,78 278,78" fill="none" stroke="#111827" stroke-width="1.8"/>
+            <polyline points="278,92 252,92 252,146 48,146" fill="none" stroke="#111827" stroke-width="1.8"/>
+            ${buzzerRight(288, 85)}
+          </svg>`,
+
+          // reto07.png
+          7: `<svg viewBox="0 0 340 165" class="w-full h-auto bg-white">${bat("6V")}
+            <line x1="48" y1="24" x2="145" y2="24" stroke="#111827" stroke-width="1.8"/>
+            ${probeAt(125, 24)}
+            ${swOpen(145, 24)}
+            ${rockerBox(142, 34, false)}
+            <line x1="171" y1="24" x2="255" y2="24" stroke="#111827" stroke-width="1.8"/>
+            ${bulb(266, 24, false)}
+            <polyline points="277,24 312,24 312,74" fill="none" stroke="#111827" stroke-width="1.8"/>
+            ${bulb(312, 85, false)}
+            <polyline points="312,96 312,146 277,146" fill="none" stroke="#111827" stroke-width="1.8"/>
+            ${bulb(266, 146, false)}
+            <line x1="48" y1="146" x2="255" y2="146" stroke="#111827" stroke-width="1.8"/>
+          </svg>`,
+
+          // reto08.png
+          8: `<svg viewBox="0 0 350 165" class="w-full h-auto bg-white">${bat("4.5V")}
+            <line x1="48" y1="24" x2="115" y2="24" stroke="#111827" stroke-width="1.8"/>
+            ${probeAt(104, 24)}
+            ${swOpen(115, 24)}
+            ${rockerBox(112, 34, false)}
+            <line x1="141" y1="24" x2="322" y2="24" stroke="#111827" stroke-width="1.8"/>
+            <line x1="48" y1="146" x2="322" y2="146" stroke="#111827" stroke-width="1.8"/>
+            <line x1="212" y1="24" x2="212" y2="146" stroke="#111827" stroke-width="1.6"/>
+            ${bulb(212, 85, false)}
+            <line x1="268" y1="24" x2="268" y2="146" stroke="#111827" stroke-width="1.6"/>
+            ${bulb(268, 85, false)}
+            <line x1="322" y1="24" x2="322" y2="146" stroke="#111827" stroke-width="1.6"/>
+            ${bulb(322, 85, false)}
+          </svg>`,
+
+          // reto09.png
+          9: `<svg viewBox="0 0 345 165" class="w-full h-auto bg-white">${bat("6V")}
+            <line x1="48" y1="34" x2="132" y2="34" stroke="#111827" stroke-width="1.8"/>
+            ${probeAt(112, 34)}
+            ${swOpen(132, 34)}
+            ${rockerBox(129, 44, false)}
+            <line x1="158" y1="34" x2="225" y2="34" stroke="#111827" stroke-width="1.8"/>
+            <text x="236" y="14" text-anchor="middle" font-size="11" font-family="sans-serif" fill="#1e3a8a">LP</text>
+            ${bulb(236, 34, false)}
+            <line x1="247" y1="34" x2="314" y2="34" stroke="#111827" stroke-width="1.8"/>
+            <line x1="280" y1="34" x2="280" y2="146" stroke="#111827" stroke-width="1.6"/>
+            ${bulb(280, 90, false)}
+            <line x1="314" y1="34" x2="314" y2="146" stroke="#111827" stroke-width="1.6"/>
+            ${bulb(314, 90, false)}
+            <line x1="48" y1="146" x2="314" y2="146" stroke="#111827" stroke-width="1.8"/>
+          </svg>`,
+
+          // reto10.png
+          10: `<svg viewBox="0 0 345 165" class="w-full h-auto bg-white">${bat("4.5V")}
+            <line x1="48" y1="45" x2="105" y2="45" stroke="#111827" stroke-width="1.8"/>
+            ${probeAt(92, 45)}
+            ${pushNA(105, 45)}
+            ${pushBox(102, 55)}
+            <line x1="131" y1="45" x2="185" y2="45" stroke="#111827" stroke-width="1.8"/>
+            <rect x="185" y="25" width="110" height="60" fill="none" stroke="#111827" stroke-width="1.6"/>
+            <polyline points="233,25 233,12 247,12 247,25" fill="none" stroke="#111827" stroke-width="1.6"/>
+            ${buzzerTop(240, 12)}
+            ${bulb(240, 85, false)}
+            <polyline points="295,45 330,45 330,146 48,146" fill="none" stroke="#111827" stroke-width="1.8"/>
+          </svg>`,
+
+          // reto11.png
+          11: `<svg viewBox="0 0 350 165" class="w-full h-auto bg-white">${bat("6V")}
+            <line x1="48" y1="24" x2="112" y2="24" stroke="#111827" stroke-width="1.8"/>
+            ${probeAt(96, 24)}
+            <circle cx="112" cy="24" r="2.6" fill="#fff" stroke="#111827" stroke-width="1.5"/>
+            <line x1="114" y1="23" x2="134" y2="16" stroke="#111827" stroke-width="1.6"/>
+            <circle cx="136" cy="16" r="2.6" fill="#fff" stroke="#111827" stroke-width="1.5"/>
+            <circle cx="136" cy="30" r="2.6" fill="#fff" stroke="#111827" stroke-width="1.5"/>
+            ${rockerBox(110, 40, false)}
+            ${probeAt(165, 16)}
+            ${probeAt(165, 30)}
+            <line x1="139" y1="16" x2="318" y2="16" stroke="#111827" stroke-width="1.8"/>
+            <line x1="139" y1="30" x2="318" y2="30" stroke="#111827" stroke-width="1.8"/>
+            <line x1="192" y1="30" x2="192" y2="146" stroke="#111827" stroke-width="1.6"/>
+            ${bulb(192, 85, true)}
+            <text x="214" y="89" font-size="11" font-family="sans-serif" fill="#1e3a8a">LP</text>
+            <line x1="318" y1="16" x2="318" y2="146" stroke="#111827" stroke-width="1.6"/>
+            ${bulb(318, 85, true)}
+            <line x1="48" y1="146" x2="318" y2="146" stroke="#111827" stroke-width="1.8"/>
+          </svg>`,
+
+          // reto12.png
+          12: `<svg viewBox="0 0 350 165" class="w-full h-auto bg-white">${bat("4.5V")}
+            <line x1="48" y1="24" x2="108" y2="24" stroke="#111827" stroke-width="1.8"/>
+            ${probeAt(96, 24)}
+            <circle cx="108" cy="24" r="2.6" fill="#fff" stroke="#111827" stroke-width="1.5"/>
+            <line x1="110" y1="23" x2="130" y2="16" stroke="#111827" stroke-width="1.6"/>
+            <circle cx="132" cy="16" r="2.6" fill="#fff" stroke="#111827" stroke-width="1.5"/>
+            <circle cx="132" cy="30" r="2.6" fill="#fff" stroke="#111827" stroke-width="1.5"/>
+            ${rockerBox(106, 38, false)}
+            ${probeAt(148, 16)}
+            <line x1="135" y1="16" x2="322" y2="16" stroke="#111827" stroke-width="1.8"/>
+            <line x1="135" y1="30" x2="215" y2="30" stroke="#111827" stroke-width="1.8"/>
+            <line x1="215" y1="30" x2="215" y2="146" stroke="#111827" stroke-width="1.6"/>
+            ${bulb(215, 85, false)}
+            <line x1="272" y1="16" x2="272" y2="146" stroke="#111827" stroke-width="1.6"/>
+            ${motor(272, 85)}
+            <line x1="322" y1="16" x2="322" y2="146" stroke="#111827" stroke-width="1.6"/>
+            ${bulb(322, 85, true)}
+            <line x1="48" y1="146" x2="322" y2="146" stroke="#111827" stroke-width="1.8"/>
+          </svg>`,
+
+          // reto13.png
+          13: `<svg viewBox="0 0 350 165" class="w-full h-auto bg-white">${bat("4.5V")}
+            <line x1="48" y1="24" x2="105" y2="24" stroke="#111827" stroke-width="1.8"/>
+            ${probeAt(92, 24)}
+            <circle cx="105" cy="24" r="2.6" fill="#fff" stroke="#111827" stroke-width="1.5"/>
+            <line x1="107" y1="23" x2="122" y2="16" stroke="#111827" stroke-width="1.6"/>
+            <circle cx="124" cy="16" r="2.6" fill="#fff" stroke="#111827" stroke-width="1.5"/>
+            <circle cx="124" cy="30" r="2.6" fill="#fff" stroke="#111827" stroke-width="1.5"/>
+            ${rockerBox(102, 38, false)}
+            ${probeAt(140, 16)}
+            <line x1="127" y1="16" x2="225" y2="16" stroke="#111827" stroke-width="1.8"/>
+            <line x1="127" y1="30" x2="225" y2="30" stroke="#111827" stroke-width="1.8"/>
+            ${probeAt(210, 16)}
+            <circle cx="228" cy="16" r="2.6" fill="#fff" stroke="#111827" stroke-width="1.5"/>
+            <circle cx="228" cy="30" r="2.6" fill="#fff" stroke="#111827" stroke-width="1.5"/>
+            <line x1="230" y1="17" x2="245" y2="24" stroke="#111827" stroke-width="1.6"/>
+            <circle cx="247" cy="24" r="2.6" fill="#fff" stroke="#111827" stroke-width="1.5"/>
+            ${rockerBox(222, 38, true)}
+            ${probeAt(262, 24)}
+            <line x1="250" y1="24" x2="320" y2="24" stroke="#111827" stroke-width="1.8"/>
+            <line x1="320" y1="24" x2="320" y2="146" stroke="#111827" stroke-width="1.8"/>
+            ${bulb(320, 85, true)}
+            <line x1="48" y1="146" x2="320" y2="146" stroke="#111827" stroke-width="1.8"/>
+          </svg>`,
+
+          // reto14.png (3 bombillas conmutadas tras intercambio)
+          14: `<svg viewBox="0 0 365 165" class="w-full h-auto bg-white">${bat("4.5V")}
+            <line x1="48" y1="24" x2="90" y2="24" stroke="#111827" stroke-width="1.8"/>
+            ${probeAt(78, 24)}
+            <circle cx="90" cy="24" r="2.6" fill="#fff" stroke="#111827" stroke-width="1.5"/>
+            <line x1="92" y1="23" x2="106" y2="16" stroke="#111827" stroke-width="1.6"/>
+            <circle cx="108" cy="16" r="2.6" fill="#fff" stroke="#111827" stroke-width="1.5"/>
+            <circle cx="108" cy="30" r="2.6" fill="#fff" stroke="#111827" stroke-width="1.5"/>
+            ${rockerBox(86, 38, false)}
+            ${probeAt(122, 16)}
+            <line x1="111" y1="16" x2="188" y2="16" stroke="#111827" stroke-width="1.8"/>
+            <line x1="111" y1="30" x2="188" y2="30" stroke="#111827" stroke-width="1.8"/>
+            ${probeAt(175, 16)}
+            <circle cx="190" cy="16" r="2.6" fill="#fff" stroke="#111827" stroke-width="1.5"/>
+            <circle cx="190" cy="30" r="2.6" fill="#fff" stroke="#111827" stroke-width="1.5"/>
+            <line x1="192" y1="17" x2="206" y2="24" stroke="#111827" stroke-width="1.6"/>
+            <circle cx="208" cy="24" r="2.6" fill="#fff" stroke="#111827" stroke-width="1.5"/>
+            ${rockerBox(184, 38, true)}
+            ${probeAt(220, 24)}
+            <line x1="211" y1="24" x2="345" y2="24" stroke="#111827" stroke-width="1.8"/>
+            <line x1="265" y1="24" x2="265" y2="146" stroke="#111827" stroke-width="1.6"/>
+            ${bulb(265, 85, true)}
+            <line x1="305" y1="24" x2="305" y2="146" stroke="#111827" stroke-width="1.6"/>
+            ${bulb(305, 85, true)}
+            <line x1="345" y1="24" x2="345" y2="146" stroke="#111827" stroke-width="1.6"/>
+            ${bulb(345, 85, true)}
+            <line x1="48" y1="146" x2="345" y2="146" stroke="#111827" stroke-width="1.8"/>
+          </svg>`,
+
+          // reto15.png (inversión de giro con dos conmutadores tras intercambio)
+          15: `<svg viewBox="0 0 365 165" class="w-full h-auto bg-white">${bat("6V")}
+            <line x1="48" y1="22" x2="345" y2="22" stroke="#111827" stroke-width="1.8"/>
+            <line x1="48" y1="148" x2="345" y2="148" stroke="#111827" stroke-width="1.8"/>
+            <polyline points="92,22 92,48 118,48" fill="none" stroke="#111827" stroke-width="1.6"/>
+            ${probeAt(103, 48)}
+            <polyline points="92,148 92,68 118,68" fill="none" stroke="#111827" stroke-width="1.6"/>
+            <circle cx="118" cy="48" r="2.6" fill="#fff" stroke="#111827" stroke-width="1.5"/>
+            <circle cx="118" cy="68" r="2.6" fill="#fff" stroke="#111827" stroke-width="1.5"/>
+            <line x1="120" y1="49" x2="138" y2="58" stroke="#111827" stroke-width="1.6"/>
+            <circle cx="140" cy="58" r="2.6" fill="#fff" stroke="#111827" stroke-width="1.5"/>
+            ${rockerBox(112, 84, false)}
+            ${probeAt(156, 58)}
+            <line x1="143" y1="58" x2="262" y2="58" stroke="#111827" stroke-width="1.8"/>
+            ${motor(202, 58)}
+            <circle cx="265" cy="58" r="2.6" fill="#fff" stroke="#111827" stroke-width="1.5"/>
+            <line x1="267" y1="59" x2="285" y2="68" stroke="#111827" stroke-width="1.6"/>
+            <circle cx="287" cy="48" r="2.6" fill="#fff" stroke="#111827" stroke-width="1.5"/>
+            <circle cx="287" cy="68" r="2.6" fill="#fff" stroke="#111827" stroke-width="1.5"/>
+            ${rockerBox(262, 84, true)}
+            ${probeAt(336, 48)}
+            <polyline points="290,48 345,48 345,22" fill="none" stroke="#111827" stroke-width="1.6"/>
+            <polyline points="290,68 345,68 345,148" fill="none" stroke="#111827" stroke-width="1.6"/>
+          </svg>`,
+
+          // reto16.png
+          16: `<svg viewBox="0 0 350 165" class="w-full h-auto bg-white">${bat("6V")}
+            <line x1="48" y1="24" x2="108" y2="24" stroke="#111827" stroke-width="1.8"/>
+            ${probeAt(92, 24)}
+            ${swOpen(108, 24)}
+            ${rockerBox(105, 34, false)}
+            <line x1="134" y1="24" x2="245" y2="24" stroke="#111827" stroke-width="1.8"/>
+            <line x1="168" y1="24" x2="168" y2="146" stroke="#111827" stroke-width="1.6"/>
+            ${bulb(168, 85, false)}
+            <text x="190" y="89" font-size="11" font-family="sans-serif" fill="#1e3a8a">LP</text>
+            ${pushNC(245, 24)}
+            ${pushBox(242, 36)}
+            <polyline points="271,24 316,24 316,146 48,146" fill="none" stroke="#111827" stroke-width="1.8"/>
+            ${motor(316, 85)}
+          </svg>`,
+
+          // reto17.png
+          17: `<svg viewBox="0 0 355 165" class="w-full h-auto bg-white">${bat("4.5V")}
+            <line x1="48" y1="36" x2="96" y2="36" stroke="#111827" stroke-width="1.8"/>
+            ${probeAt(82, 36)}
+            ${swOpen(96, 36)}
+            ${rockerBox(93, 46, false)}
+            <line x1="122" y1="36" x2="165" y2="36" stroke="#111827" stroke-width="1.8"/>
+            ${pushNA(165, 36)}
+            ${pushBox(162, 46)}
+            <line x1="191" y1="36" x2="255" y2="36" stroke="#111827" stroke-width="1.8"/>
+            <rect x="255" y="25" width="60" height="86" fill="none" stroke="#111827" stroke-width="1.6"/>
+            <polyline points="279,25 279,12 291,12 291,25" fill="none" stroke="#111827" stroke-width="1.6"/>
+            ${buzzerTop(285, 12)}
+            <line x1="255" y1="74" x2="315" y2="74" stroke="#111827" stroke-width="1.6"/>
+            ${motor(285, 74)}
+            ${bulb(285, 111, false)}
+            <polyline points="315,62 342,62 342,148 48,148" fill="none" stroke="#111827" stroke-width="1.8"/>
+          </svg>`
+        };
+        if (map[challengeId]) return map[challengeId];
+        return `<svg viewBox="0 0 320 90" class="w-full h-auto"><rect x="8" y="8" width="304" height="74" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-dasharray="4 3"/><text x="160" y="42" text-anchor="middle" font-size="11" font-weight="bold" fill="#334155">Esquema de referencia · Reto ${challengeId}</text><text x="160" y="58" text-anchor="middle" font-size="10" fill="#64748b">Reto de diseño libre o sin esquema previo</text></svg>`;
+      }
+
+      function renderReferenceSchema(challenge) {
+        const box = document.getElementById("referenceSchemaBox");
+        const heading = document.getElementById("referenceSchemaHeading");
+        const pickBtn = document.getElementById("btnPickLocalImage");
+        const container = document.getElementById("referenceSchemaContainer");
+        container.innerHTML = "";
+
+        if (challenge.id === 20) {
+          heading.textContent = "Ejercicio final sin esquema";
+          pickBtn.classList.add("hidden");
+          container.innerHTML = `<div class="text-xs text-slate-600 text-center py-3 px-2 leading-relaxed">Este reto final no incluye esquema previo: debes montar el circuito siguiendo las indicaciones del enunciado.</div>`;
+          return;
+        }
+
+        heading.textContent = "Esquema de referencia";
+        pickBtn.classList.remove("hidden");
+
+        const customUrl = state.customImages && state.customImages[challenge.id];
+        if (customUrl) {
+          const img = document.createElement("img");
+          img.src = customUrl;
+          img.alt = `Esquema del Reto ${challenge.id}`;
+          img.className = "max-h-[190px] w-auto object-contain rounded";
+          container.appendChild(img);
+          return;
+        }
+
+        if (!challenge.imageSrc) {
+          container.innerHTML = `<p class="text-xs text-slate-500 italic py-3 text-center">Reto de diseño libre sin esquema previo.</p>`;
+          return;
+        }
+
+        // Mostramos directamente el esquema vectorial limpio y si existe el PNG local en el servidor lo carga encima
+        container.innerHTML = buildFallbackSchematicSvg(challenge.id);
+        const probeImg = new Image();
+        probeImg.onload = () => {
+          container.innerHTML = "";
+          probeImg.alt = `Esquema del Reto ${challenge.id}`;
+          probeImg.className = "max-h-[190px] w-auto object-contain rounded";
+          container.appendChild(probeImg);
+        };
+        probeImg.src = challenge.imageSrc;
+      }
+
+      function renderChallengePanel() {
+        const ch = getCurrentChallenge();
+        const rec = ensureChallengeRecord(ch);
+
+        document.getElementById("challengeNumberBadge").textContent = `Reto ${ch.id}`;
+        document.getElementById("challengeTitle").textContent = ch.title;
+
+        const statusPill = document.getElementById("challengeStatusPill");
+        if (rec.completed) {
+          statusPill.textContent = "Completado";
+          statusPill.className = "px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800";
+        } else {
+          statusPill.textContent = "Pendiente";
+          statusPill.className = "px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600";
+        }
+
+        const promptBody = document.getElementById("challengePromptBody");
+        promptBody.innerHTML = "";
+        ch.paragraphs.forEach((txt, idx) => {
+          const p = document.createElement("p");
+          if (idx === ch.paragraphs.length - 1 && txt.includes(":")) {
+            const parts = txt.split(":");
+            const strong = document.createElement("strong");
+            strong.className = "text-slate-900 font-bold";
+            strong.textContent = parts.shift() + ":";
+            p.appendChild(strong);
+            p.appendChild(document.createTextNode(parts.join(":")));
+          } else {
+            p.textContent = txt;
+          }
+          promptBody.appendChild(p);
+        });
+
+        renderReferenceSchema(ch);
+
+        const hintBox = document.getElementById("hintBox");
+        if (rec.hintLevel > 0 && ch.hints && ch.hints.length > 0) {
+          hintBox.classList.remove("hidden");
+          const shownHints = ch.hints.slice(0, Math.min(rec.hintLevel, ch.hints.length));
+          hintBox.innerHTML = shownHints.map((h, i) => `<div class="${i > 0 ? "mt-1.5 pt-1.5 border-t border-amber-200/80" : ""}"><strong>Pista ${i + 1}:</strong> ${h}</div>`).join("");
+        } else {
+          hintBox.classList.add("hidden");
+          hintBox.innerHTML = "";
+        }
+
+        const feedback = document.getElementById("feedbackBanner");
+        feedback.classList.add("hidden");
+        feedback.textContent = "";
+
+        document.getElementById("challengeNotesInput").value = rec.notes || "";
+      }
+
+      function applyZoomTransform() {
+        const wrapper = document.getElementById("boardZoomWrapper");
+        const label = document.getElementById("zoomLevelText");
+        const z = state.zoomLevel || 1;
+        const px = (state.panOffset && state.panOffset.x) || 0;
+        const py = (state.panOffset && state.panOffset.y) || 0;
+        if (wrapper) {
+          wrapper.style.transform = `translate(${px}px, ${py}px) scale(${z})`;
+        }
+        if (label) {
+          label.textContent = `${Math.round(z * 100)}%`;
+        }
+      }
+
+      function setZoom(newZoom) {
+        const clamped = Math.max(0.75, Math.min(2.2, Number(newZoom.toFixed(2))));
+        state.zoomLevel = clamped;
+        if (clamped <= 1) {
+          state.panOffset = { x: 0, y: 0 };
+        }
+        saveState();
+        applyZoomTransform();
+      }
+
+      function renderToolbar() {
+        const btnRecolor = document.getElementById("btnWireActionRecolor");
+        const btnDelete = document.getElementById("btnWireActionDelete");
+        const rec = ensureChallengeRecord(getCurrentChallenge());
+        const btnUndo = document.getElementById("btnUndoWire");
+        const btnRedo = document.getElementById("btnRedoWire");
+
+        if (btnUndo) btnUndo.disabled = !(rec.undoStack && rec.undoStack.length > 0);
+        if (btnRedo) btnRedo.disabled = !(rec.redoStack && rec.redoStack.length > 0);
+
+        if (btnRecolor && btnDelete) {
+          const isRecolor = state.wireActionMode !== "delete";
+          btnRecolor.className = `min-h-[34px] px-2.5 rounded-lg text-xs font-bold cursor-pointer transition ${
+            isRecolor ? "bg-sky-600 text-white" : "text-slate-700 hover:bg-white"
+          }`;
+          btnDelete.className = `min-h-[34px] px-2.5 rounded-lg text-xs font-bold cursor-pointer transition ${
+            !isRecolor ? "bg-rose-600 text-white" : "text-slate-700 hover:bg-white"
+          }`;
+        }
+
+        document.querySelectorAll("#voltageSelector .volt-btn").forEach((vb) => {
+          const active = Number(vb.dataset.voltage) === Number(state.voltage);
+          vb.className = `volt-btn min-h-[34px] px-2 rounded-lg text-xs font-bold cursor-pointer transition ${
+            active ? "bg-amber-400 text-slate-950 shadow-2xs" : "text-slate-700 hover:bg-white"
+          }`;
+        });
+
+        document.querySelectorAll("#wireColorPalette .color-swatch-btn").forEach((b) => {
+          const selected = b.dataset.color.toLowerCase() === state.wireColor.toLowerCase();
+          b.style.backgroundColor = b.dataset.color;
+          b.className = `color-swatch-btn w-6 h-6 rounded-full border border-black/25 cursor-pointer shrink-0 transition ${
+            selected ? "ring-2 ring-offset-2 ring-slate-900 scale-110" : "opacity-85 hover:opacity-100"
+          }`;
+        });
+
+        document.getElementById("iconSoundOn").classList.toggle("hidden", !state.soundEnabled);
+        document.getElementById("iconSoundOff").classList.toggle("hidden", state.soundEnabled);
+
+        const completed = Object.values(state.challenges).filter((c) => c && c.completed).length;
+        document.getElementById("progressBadgeText").textContent = `${completed} / 20`;
+        applyZoomTransform();
+      }
+
+      function svgEl(tag, attrs = {}) {
+        const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+        Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, String(v)));
+        return el;
+      }
+
+      function clientToSvgCoords(ev) {
+        const svg = document.getElementById("trainerBoardSvg");
+        const rect = svg.getBoundingClientRect();
+        const scaleX = 1120 / (rect.width || 1);
+        const scaleY = 660 / (rect.height || 1);
+        return {
+          x: (ev.clientX - rect.left) * scaleX,
+          y: (ev.clientY - rect.top) * scaleY
+        };
+      }
+
+      function findNearestTerminal(pt, maxDist = 28) {
+        if (!pt) return null;
+        let bestId = null;
+        let bestD = maxDist;
+        Object.values(TERMINALS).forEach((t) => {
+          const d = Math.hypot(t.x - pt.x, t.y - pt.y);
+          if (d < bestD) {
+            bestD = d;
+            bestId = t.id;
+          }
+        });
+        return bestId;
+      }
+
+      function renderDraftWire() {
+        const draftLayer = document.getElementById("boardDraftLayer");
+        draftLayer.innerHTML = "";
+        const startId = draggingWireFromTerminal || pendingWireStartTerminal;
+        if (!startId || !TERMINALS[startId]) return;
+        const t1 = TERMINALS[startId];
+        const target = hoveredSnapTerminalId && TERMINALS[hoveredSnapTerminalId]
+          ? TERMINALS[hoveredSnapTerminalId]
+          : dragPointerSvgCoords;
+        if (!target) return;
+
+        draftLayer.appendChild(svgEl("line", {
+          x1: t1.x,
+          y1: t1.y,
+          x2: target.x,
+          y2: target.y,
+          stroke: state.wireColor,
+          "stroke-width": 4.5,
+          "stroke-dasharray": "7 5",
+          "stroke-linecap": "round",
+          opacity: 0.85
+        }));
+      }
+
+      function renderBoard() {
+        const compLayer = document.getElementById("boardComponentsLayer");
+        const wireLayer = document.getElementById("boardWiresLayer");
+        const labelLayer = document.getElementById("boardLabelsLayer");
+        const probeLayer = document.getElementById("boardProbesLayer");
+
+        compLayer.innerHTML = "";
+        wireLayer.innerHTML = "";
+        labelLayer.innerHTML = "";
+        probeLayer.innerHTML = "";
+
+        const challenge = getCurrentChallenge();
+        const rec = ensureChallengeRecord(challenge);
+        const wires = rec.wires || [];
+        const sim = solveCircuit();
+
+        // 1. Pila ajustable (3 V / 4,5 V / 6 V / 9 V) centrada entre BAT_POS (115,120) y BAT_NEG (115,540)
+        const batBox = svgEl("g", { filter: "url(#softShadow)" });
+        batBox.appendChild(svgEl("rect", {
+          x: 50, y: 95, width: 130, height: 470, rx: 16,
+          fill: "#ffffff", stroke: "#cbd5e1", "stroke-width": 2
+        }));
+        batBox.appendChild(svgEl("rect", {
+          x: 75, y: 280, width: 80, height: 96, rx: 12,
+          fill: "#fef3c7", stroke: "#f59e0b", "stroke-width": 1.6
+        }));
+        const vTxt = svgEl("text", {
+          x: 115, y: 325, "text-anchor": "middle",
+          "font-size": 18, "font-weight": 800, fill: "#92400e"
+        });
+        vTxt.textContent = `${String(state.voltage).replace(".", ",")} V`;
+        batBox.appendChild(vTxt);
+
+        const bSub = svgEl("text", {
+          x: 115, y: 347, "text-anchor": "middle",
+          "font-size": 10, "font-weight": 700, fill: "#b45309"
+        });
+        bSub.textContent = "FUENTE CC";
+        batBox.appendChild(bSub);
+
+        const pPlus = svgEl("text", { x: 136, y: 125, "font-size": 16, "font-weight": 800, fill: "#dc2626" });
+        pPlus.textContent = "+";
+        batBox.appendChild(pPlus);
+        const pMinus = svgEl("text", { x: 136, y: 545, "font-size": 16, "font-weight": 800, fill: "#2563eb" });
+        pMinus.textContent = "−";
+        batBox.appendChild(pMinus);
+        compLayer.appendChild(batBox);
+
+        // 2. Elementos de mando muy separados verticalmente (y = 105, 245, 390, 535)
+        function drawToggleSwitch(id, x, y, titleText, isClosed) {
+          const g = svgEl("g", { class: "cursor-pointer", filter: "url(#softShadow)" });
+          g.appendChild(svgEl("rect", {
+            x: x - 68, y: y - 30, width: 136, height: 60, rx: 13,
+            fill: "#ffffff", stroke: isClosed ? "#0284c7" : "#cbd5e1", "stroke-width": isClosed ? 2.2 : 1.6
+          }));
+          const lbl = svgEl("text", {
+            x, y: y - 13, "text-anchor": "middle", "font-size": 10.5, "font-weight": 800, fill: "#475569"
+          });
+          lbl.textContent = titleText;
+          g.appendChild(lbl);
+
+          g.appendChild(svgEl("circle", { cx: x - 24, cy: y + 9, r: 4, fill: "#e2e8f0", stroke: "#334155", "stroke-width": 1.5 }));
+          g.appendChild(svgEl("circle", { cx: x + 24, cy: y + 9, r: 4, fill: "#e2e8f0", stroke: "#334155", "stroke-width": 1.5 }));
+          g.appendChild(svgEl("line", {
+            x1: x - 22, y1: y + 9,
+            x2: isClosed ? x + 22 : x + 16,
+            y2: isClosed ? y + 9 : y - 5,
+            stroke: isClosed ? "#0284c7" : "#0f172a",
+            "stroke-width": 3, "stroke-linecap": "round"
+          }));
+
+          g.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            state.switches[id] = !state.switches[id];
+            saveState();
+            playBuzzerBeep(solveCircuit().loadResults.BUZ.active);
+            renderAll();
+          });
+          compLayer.appendChild(g);
+        }
+
+        drawToggleSwitch("SW1", 300, 105, "INT. 1", state.switches.SW1);
+        drawToggleSwitch("SW2", 300, 245, "INT. 2", state.switches.SW2);
+
+        const pnaG = svgEl("g", { class: "cursor-pointer", filter: "url(#softShadow)" });
+        const pnaPressed = state.switches.PNA;
+        pnaG.appendChild(svgEl("rect", {
+          x: 232, y: 360, width: 136, height: 60, rx: 13,
+          fill: pnaPressed ? "#fef3c7" : "#ffffff",
+          stroke: pnaPressed ? "#d97706" : "#cbd5e1", "stroke-width": 1.8
+        }));
+        const pnaLbl = svgEl("text", { x: 300, y: 377, "text-anchor": "middle", "font-size": 10.5, "font-weight": 800, fill: "#92400e" });
+        pnaLbl.textContent = "PULS. NA";
+        pnaG.appendChild(pnaLbl);
+        pnaG.appendChild(svgEl("line", { x1: 276, y1: 399, x2: 324, y2: 399, stroke: "#334155", "stroke-width": 2.5 }));
+        pnaG.appendChild(svgEl("rect", {
+          x: 286, y: pnaPressed ? 392 : 384, width: 28, height: 9, rx: 3,
+          fill: pnaPressed ? "#f59e0b" : "#94a3b8"
+        }));
+        const setPna = (val) => {
+          if (state.switches.PNA !== val) {
+            state.switches.PNA = val;
+            saveState();
+            playBuzzerBeep(solveCircuit().loadResults.BUZ.active);
+            renderAll();
+          }
+        };
+        pnaG.addEventListener("pointerdown", (ev) => { ev.stopPropagation(); setPna(true); });
+        pnaG.addEventListener("pointerup", (ev) => { ev.stopPropagation(); setPna(false); });
+        pnaG.addEventListener("pointerleave", () => { if (state.switches.PNA) setPna(false); });
+        compLayer.appendChild(pnaG);
+
+        const pncG = svgEl("g", { class: "cursor-pointer", filter: "url(#softShadow)" });
+        const pncClosed = state.switches.PNC;
+        pncG.appendChild(svgEl("rect", {
+          x: 232, y: 505, width: 136, height: 60, rx: 13,
+          fill: !pncClosed ? "#fee2e2" : "#ffffff",
+          stroke: !pncClosed ? "#dc2626" : "#cbd5e1", "stroke-width": 1.8
+        }));
+        const pncLbl = svgEl("text", { x: 300, y: 522, "text-anchor": "middle", "font-size": 10.5, "font-weight": 800, fill: "#991b1b" });
+        pncLbl.textContent = "PULS. NC";
+        pncG.appendChild(pncLbl);
+        pncG.appendChild(svgEl("line", {
+          x1: 276, y1: pncClosed ? 544 : 550, x2: 324, y2: pncClosed ? 544 : 550,
+          stroke: pncClosed ? "#059669" : "#dc2626", "stroke-width": 2.5
+        }));
+        pncG.appendChild(svgEl("rect", {
+          x: 286, y: !pncClosed ? 537 : 529, width: 28, height: 9, rx: 3,
+          fill: !pncClosed ? "#ef4444" : "#64748b"
+        }));
+        const setPncPressed = (pressed) => {
+          const nextClosed = !pressed;
+          if (state.switches.PNC !== nextClosed) {
+            state.switches.PNC = nextClosed;
+            saveState();
+            playBuzzerBeep(solveCircuit().loadResults.BUZ.active);
+            renderAll();
+          }
+        };
+        pncG.addEventListener("pointerdown", (ev) => { ev.stopPropagation(); setPncPressed(true); });
+        pncG.addEventListener("pointerup", (ev) => { ev.stopPropagation(); setPncPressed(false); });
+        pncG.addEventListener("pointerleave", () => { if (!state.switches.PNC) setPncPressed(false); });
+        compLayer.appendChild(pncG);
+
+        // 3. Conmutadores SPDT1 (y=175) y SPDT2 (y=455) muy separados
+        function drawSpdt(key, x, y, titleText) {
+          const pos = state.spdtPos[key] || 0;
+          const g = svgEl("g", { class: "cursor-pointer", filter: "url(#softShadow)" });
+          g.appendChild(svgEl("rect", {
+            x: x - 24, y: y - 68, width: 154, height: 136, rx: 15,
+            fill: "#ffffff", stroke: "#cbd5e1", "stroke-width": 1.8
+          }));
+          const t = svgEl("text", { x: x + 53, y: y - 48, "text-anchor": "middle", "font-size": 10.5, "font-weight": 800, fill: "#334155" });
+          t.textContent = titleText;
+          g.appendChild(t);
+
+          const ncLbl = svgEl("text", { x: x + 76, y: y - 41, "font-size": 9.5, "font-weight": 700, fill: "#64748b" });
+          ncLbl.textContent = "NC";
+          g.appendChild(ncLbl);
+
+          const noLbl = svgEl("text", { x: x + 76, y: y + 49, "font-size": 9.5, "font-weight": 700, fill: "#64748b" });
+          noLbl.textContent = "NO";
+          g.appendChild(noLbl);
+
+          g.appendChild(svgEl("line", {
+            x1: x, y1: y,
+            x2: x + 105, y2: pos === 0 ? y - 45 : y + 45,
+            stroke: "#0f766e", "stroke-width": 3.4, "stroke-linecap": "round"
+          }));
+
+          g.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            state.spdtPos[key] = pos === 0 ? 1 : 0;
+            saveState();
+            playBuzzerBeep(solveCircuit().loadResults.BUZ.active);
+            renderAll();
+          });
+          compLayer.appendChild(g);
+        }
+
+        drawSpdt("SPDT1", 470, 175, "CONM. 1");
+        drawSpdt("SPDT2", 470, 455, "CONM. 2");
+
+        // 4. Receptores bien espaciados entre columnas (725, 865, 1005) y filas (170 y 460)
+        function drawLamp(id, cx, cy, labelText, isPilot) {
+          const info = sim.loadResults[id];
+          const isOn = info && info.active;
+          const brightness = isOn ? Math.min(1, 0.45 + info.voltageDrop / 9) : 0;
+          const g = svgEl("g", { filter: "url(#softShadow)" });
+
+          g.appendChild(svgEl("rect", {
+            x: cx - 44, y: cy - 52, width: 88, height: 104, rx: 15,
+            fill: "#ffffff", stroke: isOn ? "#eab308" : "#cbd5e1", "stroke-width": isOn ? 2.2 : 1.6
+          }));
+
+          if (isOn) {
+            g.appendChild(svgEl("circle", {
+              cx, cy, r: 30,
+              fill: "url(#bulbGlowGrad)",
+              opacity: brightness,
+              class: "bulb-halo-anim"
+            }));
+          }
+
+          g.appendChild(svgEl("circle", {
+            cx, cy, r: 18,
+            fill: isOn ? (isPilot ? "#4ade80" : "#fde047") : (isPilot ? "#dcfce7" : "#f1f5f9"),
+            stroke: "#1e293b", "stroke-width": 2
+          }));
+
+          g.appendChild(svgEl("line", { x1: cx - 10, y1: cy - 10, x2: cx + 10, y2: cy + 10, stroke: "#1e293b", "stroke-width": 1.6 }));
+          g.appendChild(svgEl("line", { x1: cx + 10, y1: cy - 10, x2: cx - 10, y2: cy + 10, stroke: "#1e293b", "stroke-width": 1.6 }));
+
+          const lbl = svgEl("text", { x: cx, y: cy + 38, "text-anchor": "middle", "font-size": 11, "font-weight": 800, fill: "#0f172a" });
+          lbl.textContent = labelText;
+          g.appendChild(lbl);
+
+          if (isOn && info.voltageDrop > 0) {
+            const vBadge = svgEl("text", { x: cx, y: cy - 28, "text-anchor": "middle", "font-size": 9.5, "font-weight": 700, fill: "#b45309" });
+            vBadge.textContent = `${info.voltageDrop.toFixed(1).replace(".", ",")}V`;
+            g.appendChild(vBadge);
+          }
+          compLayer.appendChild(g);
+        }
+
+        drawLamp("L1", 725, 170, "L1", false);
+        drawLamp("L2", 865, 170, "L2", false);
+        drawLamp("L3", 1005, 170, "L3", false);
+        drawLamp("LP", 725, 460, "LP", true);
+
+        const motInfo = sim.loadResults.MOT;
+        const motOn = motInfo && motInfo.active;
+        const motReverse = motOn && motInfo.polarity < 0;
+        const motG = svgEl("g", { filter: "url(#softShadow)" });
+        motG.appendChild(svgEl("rect", {
+          x: 821, y: 408, width: 88, height: 104, rx: 15,
+          fill: "#ffffff", stroke: motOn ? "#0284c7" : "#cbd5e1", "stroke-width": motOn ? 2.2 : 1.6
+        }));
+        motG.appendChild(svgEl("circle", {
+          cx: 865, cy: 460, r: 19,
+          fill: motOn ? "#e0f2fe" : "#f1f5f9", stroke: "#0f172a", "stroke-width": 2
+        }));
+        const rotorG = svgEl("g", {
+          style: `transform-origin: 865px 460px;`,
+          class: motOn ? (motReverse ? "motor-rotor-spin-reverse" : "motor-rotor-spin") : ""
+        });
+        rotorG.appendChild(svgEl("line", { x1: 851, y1: 460, x2: 879, y2: 460, stroke: "#0284c7", "stroke-width": 2.6 }));
+        rotorG.appendChild(svgEl("line", { x1: 874, y1: 455, x2: 879, y2: 460, stroke: "#0284c7", "stroke-width": 2.2 }));
+        rotorG.appendChild(svgEl("line", { x1: 874, y1: 465, x2: 879, y2: 460, stroke: "#0284c7", "stroke-width": 2.2 }));
+        rotorG.appendChild(svgEl("circle", { cx: 865, cy: 460, r: 4, fill: "#0f172a" }));
+        motG.appendChild(rotorG);
+
+        const mTxt = svgEl("text", { x: 865, y: 498, "text-anchor": "middle", "font-size": 11, "font-weight": 800, fill: "#0f172a" });
+        mTxt.textContent = motOn ? (motReverse ? "MOTOR M ↺" : "MOTOR M ↻") : "MOTOR M";
+        motG.appendChild(mTxt);
+        compLayer.appendChild(motG);
+
+        const buzInfo = sim.loadResults.BUZ;
+        const buzOn = buzInfo && buzInfo.active;
+        const buzRev = buzInfo && buzInfo.reversed;
+        const buzG = svgEl("g", { filter: "url(#softShadow)" });
+        buzG.appendChild(svgEl("rect", {
+          x: 961, y: 408, width: 88, height: 104, rx: 15,
+          fill: "#ffffff",
+          stroke: buzOn ? "#16a34a" : buzRev ? "#f59e0b" : "#cbd5e1",
+          "stroke-width": buzOn ? 2.2 : 1.6
+        }));
+        buzG.appendChild(svgEl("path", {
+          d: "M 987 457 A 18 18 0 0 1 1023 457 Z",
+          fill: buzOn ? "#86efac" : "#e2e8f0",
+          stroke: "#1e293b", "stroke-width": 2
+        }));
+        const bPlus = svgEl("text", { x: 983, y: 423, "font-size": 11, "font-weight": 800, fill: "#dc2626" });
+        bPlus.textContent = "+";
+        buzG.appendChild(bPlus);
+        const bMinus = svgEl("text", { x: 983, y: 503, "font-size": 11, "font-weight": 800, fill: "#2563eb" });
+        bMinus.textContent = "−";
+        buzG.appendChild(bMinus);
+        const zTxt = svgEl("text", { x: 1005, y: 498, "text-anchor": "middle", "font-size": 11, "font-weight": 800, fill: "#0f172a" });
+        zTxt.textContent = "ZUMBADOR";
+        buzG.appendChild(zTxt);
+        compLayer.appendChild(buzG);
+
+        // 5. Bornes con hitbox visible y sin conflictos entre tocar o arrastrar
+        Object.values(TERMINALS).forEach((term) => {
+          const isPending = pendingWireStartTerminal === term.id || draggingWireFromTerminal === term.id;
+          const isSnapHover = hoveredSnapTerminalId === term.id;
+          const isProbeRed = state.probeRed === term.id;
+          const isProbeBlack = state.probeBlack === term.id;
+
+          const tGroup = svgEl("g", { class: "terminal-group" });
+
+          // Halo hitbox visible permanente para facilitar tocar/arrastrar
+          tGroup.appendChild(svgEl("circle", {
+            cx: term.x, cy: term.y, r: isSnapHover ? 16 : 13,
+            fill: isSnapHover ? "#bae6fd" : isPending ? "#fef3c7" : "#f1f5f9",
+            "fill-opacity": isSnapHover || isPending ? 0.9 : 0.72,
+            stroke: isSnapHover ? "#0284c7" : isPending ? "#d97706" : "#94a3b8",
+            "stroke-width": isSnapHover || isPending ? 2.2 : 1.2,
+            "stroke-dasharray": isSnapHover || isPending ? "none" : "3 2"
+          }));
+
+          // Área táctil generosa sin solaparse con los bornes vecinos
+          tGroup.appendChild(svgEl("circle", {
+            cx: term.x, cy: term.y, r: 22,
+            fill: "transparent"
+          }));
+
+          tGroup.appendChild(svgEl("circle", {
+            cx: term.x, cy: term.y, r: 6.5,
+            fill: isPending ? "#f59e0b" : isProbeRed ? "#ef4444" : isProbeBlack ? "#1e293b" : "#ffffff",
+            stroke: isPending ? "#92400e" : "#0f172a",
+            "stroke-width": 2.2
+          }));
+
+          tGroup.addEventListener("pointerdown", (ev) => {
+            ev.stopPropagation();
+            if (state.voltmeterActive) return;
+            didDragMove = false;
+            pointerDownClientPos = { x: ev.clientX, y: ev.clientY };
+            draggingWireFromTerminal = term.id;
+            dragPointerSvgCoords = clientToSvgCoords(ev);
+            renderDraftWire();
+            renderBoard();
+          });
+
+          tGroup.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            if (state.voltmeterActive) {
+              handleTerminalClick(term.id, ev);
+            }
+          });
+
+          tGroup.addEventListener("pointerenter", (ev) => {
+            if (draggingWireFromTerminal && draggingWireFromTerminal !== term.id) {
+              hoveredSnapTerminalId = term.id;
+              renderDraftWire();
+              renderBoard();
+            } else {
+              showTerminalTooltip(term.id, ev);
+            }
+          });
+
+          tGroup.addEventListener("pointerleave", () => {
+            if (hoveredSnapTerminalId === term.id) {
+              hoveredSnapTerminalId = null;
+              renderDraftWire();
+              renderBoard();
+            }
+            hideTooltip();
+          });
+
+          compLayer.appendChild(tGroup);
+        });
+
+        // 6. Cables y flujo de corriente animado con curvatura limpia hacia los pasillos
+        const letterMap = getWireLetterMap(wires);
+
+        wires.forEach((w, wIdx) => {
+          const t1 = TERMINALS[w.from];
+          const t2 = TERMINALS[w.to];
+          if (!t1 || !t2) return;
+
+          const mx = (t1.x + t2.x) / 2;
+          const my = (t1.y + t2.y) / 2;
+          const dx = t2.x - t1.x;
+          const dy = t2.y - t1.y;
+          const len = Math.hypot(dx, dy) || 1;
+          const sign = wIdx % 2 === 0 ? 1 : -1;
+          const bend = Math.min(34, len * 0.13) * sign;
+          const nx = -dy / len;
+          const ny = dx / len;
+          const cx = mx + nx * bend;
+          const cy = my + ny * bend;
+
+          const dPath = `M ${t1.x} ${t1.y} Q ${cx} ${cy} ${t2.x} ${t2.y}`;
+          const isHighlighted = highlightedWireId === w.id;
+          const wInfo = sim.wireFlow[w.id] || { active: false };
+          const letter = letterMap[w.id];
+
+          const cable = svgEl("g", { class: "wire-hitbox" });
+
+          cable.appendChild(svgEl("path", {
+            d: dPath, fill: "none", stroke: "transparent", "stroke-width": 16
+          }));
+
+          if (isHighlighted) {
+            cable.appendChild(svgEl("path", {
+              d: dPath, fill: "none", stroke: "#0ea5e9", "stroke-width": 10, opacity: 0.35, "stroke-linecap": "round"
+            }));
+          }
+
+          cable.appendChild(svgEl("path", {
+            d: dPath, fill: "none", stroke: w.color || "#dc2626", "stroke-width": 4.5, "stroke-linecap": "round"
+          }));
+
+          if (wInfo.active) {
+            cable.appendChild(svgEl("path", {
+              d: dPath,
+              fill: "none",
+              stroke: "#fef08a",
+              "stroke-width": 2.4,
+              "stroke-dasharray": "5 9",
+              "stroke-linecap": "round",
+              class: "current-flow-anim"
+            }));
+          }
+
+          cable.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            if (state.wireActionMode === "delete") {
+              removeWireById(w.id);
+            } else if (state.wireActionMode === "recolor") {
+              pushUndoSnapshot(rec);
+              w.color = state.wireColor;
+              saveState();
+              renderAll();
+            }
+            highlightedWireId = highlightedWireId === w.id ? null : w.id;
+            showWireTooltip(w, letter, wInfo, ev);
+            renderSchematicAndList();
+          });
+
+          cable.addEventListener("pointerenter", (ev) => {
+            showWireTooltip(w, letter, wInfo, ev);
+          });
+
+          cable.addEventListener("pointerleave", () => {
+            hideTooltip();
+          });
+
+          wireLayer.appendChild(cable);
+
+          if (state.showLabels) {
+            const labelX = 0.25 * t1.x + 0.5 * cx + 0.25 * t2.x;
+            const labelY = 0.25 * t1.y + 0.5 * cy + 0.25 * t2.y;
+
+            const badgeG = svgEl("g", { class: "cursor-pointer" });
+            badgeG.appendChild(svgEl("rect", {
+              x: labelX - 11, y: labelY - 10, width: 22, height: 20, rx: 6,
+              fill: "#0f172a", stroke: w.color || "#dc2626", "stroke-width": 1.8
+            }));
+            const bTxt = svgEl("text", {
+              x: labelX, y: labelY + 4, "text-anchor": "middle",
+              "font-size": 10.5, "font-weight": 800, fill: "#ffffff"
+            });
+            bTxt.textContent = letter;
+            badgeG.appendChild(bTxt);
+
+            badgeG.addEventListener("click", (ev) => {
+              ev.stopPropagation();
+              if (state.wireActionMode === "delete") {
+                removeWireById(w.id);
+              } else {
+                pushUndoSnapshot(rec);
+                w.color = state.wireColor;
+                saveState();
+                renderAll();
+              }
+              highlightedWireId = highlightedWireId === w.id ? null : w.id;
+              showWireTooltip(w, letter, wInfo, ev);
+              renderSchematicAndList();
+            });
+
+            labelLayer.appendChild(badgeG);
+          }
+        });
+
+        // 7. Puntas del voltímetro en el tablero
+        if (state.voltmeterActive) {
+          if (state.probeRed && TERMINALS[state.probeRed]) {
+            const pr = TERMINALS[state.probeRed];
+            probeLayer.appendChild(svgEl("circle", {
+              cx: pr.x, cy: pr.y, r: 12, fill: "none", stroke: "#ef4444", "stroke-width": 2.5
+            }));
+          }
+          if (state.probeBlack && TERMINALS[state.probeBlack]) {
+            const pb = TERMINALS[state.probeBlack];
+            probeLayer.appendChild(svgEl("circle", {
+              cx: pb.x, cy: pb.y, r: 12, fill: "none", stroke: "#0f172a", "stroke-width": 2.5
+            }));
+          }
+        }
+
+        document.getElementById("wireCountBadge").textContent = `${wires.length} ${wires.length === 1 ? "cable" : "cables"}`;
+        document.getElementById("wireListCount").textContent = String(wires.length);
+      }
+
+      function connectTerminals(termA, termB) {
+        if (!termA || !termB || termA === termB) return;
+        const rec = ensureChallengeRecord(getCurrentChallenge());
+        const palette = ["#2563eb", "#059669", "#eab308", "#f97316", "#8b5cf6", "#06b6d4"];
+        let chosenColor = state.wireColor;
+        if (termA === "BAT_POS" || termB === "BAT_POS") {
+          chosenColor = "#dc2626";
+        } else if (termA === "BAT_NEG" || termB === "BAT_NEG") {
+          chosenColor = "#1e293b";
+        } else {
+          const lastColor = rec.wires && rec.wires.length > 0 ? rec.wires[rec.wires.length - 1].color : null;
+          const candidates = palette.filter((c) => c !== lastColor && c !== state.wireColor);
+          const pool = candidates.length > 0 ? candidates : palette.filter((c) => c !== lastColor);
+          chosenColor = pool[(rec.wires ? rec.wires.length : 0) % pool.length] || "#2563eb";
+        }
+        state.wireColor = chosenColor;
+
+        const existingIdx = rec.wires.findIndex(
+          (w) => (w.from === termA && w.to === termB) || (w.from === termB && w.to === termA)
+        );
+        pushUndoSnapshot(rec);
+        if (existingIdx >= 0) {
+          rec.wires[existingIdx].color = chosenColor;
+        } else {
+          rec.wires.push({
+            id: "w_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+            from: termA,
+            to: termB,
+            color: chosenColor
+          });
+        }
+        rec.completed = false;
+        saveState();
+        renderAll();
+      }
+
+      function removeWireById(wireId) {
+        const rec = ensureChallengeRecord(getCurrentChallenge());
+        pushUndoSnapshot(rec);
+        rec.wires = (rec.wires || []).filter((w) => w.id !== wireId);
+        if (highlightedWireId === wireId) highlightedWireId = null;
+        rec.completed = false;
+        saveState();
+        renderAll();
+      }
+
+      function handleTerminalClick(termId, ev) {
+        if (state.voltmeterActive) {
+          if (state.activeProbeSelect === "red") {
+            state.probeRed = termId;
+            state.activeProbeSelect = "black";
+          } else {
+            state.probeBlack = termId;
+            state.activeProbeSelect = "red";
+          }
+          saveState();
+          updateVoltmeterDisplay();
+          renderBoard();
+          return;
+        }
+
+        if (!pendingWireStartTerminal) {
+          pendingWireStartTerminal = termId;
+          renderBoard();
+        } else if (pendingWireStartTerminal === termId) {
+          pendingWireStartTerminal = null;
+          renderBoard();
+        } else {
+          const fromId = pendingWireStartTerminal;
+          pendingWireStartTerminal = null;
+          connectTerminals(fromId, termId);
+        }
+      }
+
+      function updateVoltmeterDisplay() {
+        const widget = document.getElementById("voltmeterWidget");
+        if (!state.voltmeterActive) {
+          widget.classList.add("hidden");
+          return;
+        }
+        widget.classList.remove("hidden");
+
+        const redBtn = document.getElementById("btnSelectProbeRed");
+        const blackBtn = document.getElementById("btnSelectProbeBlack");
+        if (state.activeProbeSelect === "red") {
+          redBtn.classList.add("ring-2", "ring-rose-400");
+          blackBtn.classList.remove("ring-2", "ring-sky-400");
+        } else {
+          blackBtn.classList.add("ring-2", "ring-sky-400");
+          redBtn.classList.remove("ring-2", "ring-rose-400");
+        }
+
+        document.getElementById("probeRedLabel").textContent = state.probeRed ? state.probeRed.replace("_", " ") : "—";
+        document.getElementById("probeBlackLabel").textContent = state.probeBlack ? state.probeBlack.replace("_", " ") : "—";
+
+        const sim = solveCircuit();
+        const readingEl = document.getElementById("voltmeterReading");
+        const subEl = document.getElementById("voltmeterSubtext");
+
+        if (!state.probeRed || !state.probeBlack) {
+          readingEl.textContent = "0,00 V";
+          subEl.textContent = "Selecciona punta + y punta − en dos bornes";
+          return;
+        }
+
+        const vRed = sim.nodeVoltages[state.probeRed];
+        const vBlack = sim.nodeVoltages[state.probeBlack];
+
+        if (vRed === null || vBlack === null) {
+          readingEl.textContent = "0,00 V";
+          subEl.textContent = "Borne flotante / circuito abierto";
+        } else {
+          const dv = vRed - vBlack;
+          readingEl.textContent = `${dv.toFixed(2).replace(".", ",")} V`;
+          subEl.textContent = `V(+) ${vRed.toFixed(1)} V · V(−) ${vBlack.toFixed(1)} V`;
+        }
+      }
+
+      function renderSchematicAndList() {
+        const ch = getCurrentChallenge();
+        const rec = ensureChallengeRecord(ch);
+        const wires = rec.wires || [];
+        const sim = solveCircuit();
+        const letterMap = getWireLetterMap(wires);
+
+        const listEl = document.getElementById("wireTableBody");
+        if (wires.length === 0) {
+          listEl.innerHTML = `<p class="text-slate-400 italic py-3 text-center">Sin cables conectados todavía.</p>`;
+        } else {
+          listEl.innerHTML = "";
+          wires.forEach((w) => {
+            const letter = letterMap[w.id];
+            const tA = TERMINALS[w.from] ? TERMINALS[w.from].label : w.from;
+            const tB = TERMINALS[w.to] ? TERMINALS[w.to].label : w.to;
+            const isSel = highlightedWireId === w.id;
+
+            const row = document.createElement("div");
+            row.className = `flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border text-xs transition ${
+              isSel ? "bg-sky-50 border-sky-300" : "bg-slate-50/80 border-slate-200/80 hover:bg-slate-100/70"
+            }`;
+
+            const left = document.createElement("button");
+            left.type = "button";
+            left.className = "flex items-center gap-2 text-left flex-1 min-w-0 cursor-pointer";
+            left.innerHTML = `
+              <span class="w-5 h-5 rounded font-mono-tech font-bold text-[11px] flex items-center justify-center text-white shrink-0" style="background:${w.color || "#dc2626"}">${letter}</span>
+              <span class="truncate font-medium text-slate-800">${tA} ↔ ${tB}</span>
+            `;
+            left.addEventListener("click", () => {
+              highlightedWireId = highlightedWireId === w.id ? null : w.id;
+              renderBoard();
+              renderSchematicAndList();
+            });
+
+            const delBtn = document.createElement("button");
+            delBtn.type = "button";
+            delBtn.title = `Eliminar cable ${letter}`;
+            delBtn.className = "px-1.5 py-0.5 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 font-bold cursor-pointer";
+            delBtn.textContent = "✕";
+            delBtn.addEventListener("click", () => removeWireById(w.id));
+
+            row.appendChild(left);
+            row.appendChild(delBtn);
+            listEl.appendChild(row);
+          });
+        }
+
+        const svg = document.getElementById("autoSchematicSvg");
+        const caption = document.getElementById("schematicStatusCaption");
+        svg.innerHTML = "";
+
+        const connectedGroups = new Set();
+        wires.forEach((w) => {
+          if (TERMINALS[w.from]) connectedGroups.add(TERMINALS[w.from].group);
+          if (TERMINALS[w.to]) connectedGroups.add(TERMINALS[w.to].group);
+        });
+
+        const activeLoads = LOAD_PAIRS.filter((lp) => sim.loadResults[lp.id] && sim.loadResults[lp.id].active);
+        const wiredLoads = LOAD_PAIRS.filter((lp) => connectedGroups.has(lp.id));
+        const loadsToDraw = activeLoads.length > 0 ? activeLoads : wiredLoads;
+
+        if (sim.shortCircuit) {
+          caption.textContent = "¡Cortocircuito detectado entre + y −!";
+          caption.className = "text-[11px] text-rose-600 font-bold mt-1.5";
+        } else if (activeLoads.length > 0) {
+          const activeNames = activeLoads.map((lp) => lp.name);
+          caption.textContent = `Activos: ${activeNames.join(", ")} (${String(state.voltage).replace(".", ",")} V)`;
+          caption.className = "text-[11px] text-emerald-700 font-semibold mt-1.5";
+        } else if (wires.length > 0) {
+          caption.textContent = `${wires.length} ${wires.length === 1 ? "cable" : "cables"} en montaje · Acciona mandos o cierra la malla (${String(state.voltage).replace(".", ",")} V)`;
+          caption.className = "text-[11px] text-amber-700 mt-1.5";
+        } else {
+          caption.textContent = `Sin cables conectados (${String(state.voltage).replace(".", ",")} V)`;
+          caption.className = "text-[11px] text-slate-600 mt-1.5";
+        }
+
+        // Fuente CC a la izquierda
+        svg.appendChild(svgEl("line", { x1: 42, y1: 35, x2: 42, y2: 155, stroke: "#1e293b", "stroke-width": 2 }));
+        svg.appendChild(svgEl("line", { x1: 28, y1: 82, x2: 56, y2: 82, stroke: "#dc2626", "stroke-width": 2.5 }));
+        svg.appendChild(svgEl("line", { x1: 34, y1: 92, x2: 50, y2: 92, stroke: "#1e293b", "stroke-width": 3.5 }));
+        svg.appendChild(svgEl("line", { x1: 28, y1: 102, x2: 56, y2: 102, stroke: "#2563eb", "stroke-width": 2.5 }));
+        const bLbl = svgEl("text", { x: 42, y: 172, "text-anchor": "middle", "font-size": 10, "font-weight": 700, fill: "#0f172a" });
+        bLbl.textContent = `${String(state.voltage).replace(".", ",")} V`;
+        svg.appendChild(bLbl);
+
+        // Rama superior (+) y rama inferior (-) con etiqueta de letra si hay cable directo
+        const topWire = wires.find((w) => w.from === "BAT_POS" || w.to === "BAT_POS");
+        const botWire = wires.find((w) => w.from === "BAT_NEG" || w.to === "BAT_NEG");
+
+        svg.appendChild(svgEl("line", {
+          x1: 42, y1: 35, x2: 332, y2: 35,
+          stroke: sim.shortCircuit ? "#dc2626" : topWire ? (topWire.color || "#dc2626") : "#94a3b8",
+          "stroke-width": topWire || sim.shortCircuit ? 2.4 : 1.6,
+          "stroke-dasharray": topWire ? "none" : "4 3"
+        }));
+        if (topWire && letterMap[topWire.id]) {
+          svg.appendChild(svgEl("rect", { x: 56, y: 21, width: 16, height: 13, rx: 3, fill: "#0f172a" }));
+          const tTop = svgEl("text", { x: 64, y: 31, "text-anchor": "middle", "font-size": 9, "font-weight": 800, fill: "#fff" });
+          tTop.textContent = letterMap[topWire.id];
+          svg.appendChild(tTop);
+        }
+
+        // Mandos cableados en la rama superior
+        const ctrlDefs = [
+          { group: "SW1", label: "I1", closed: Boolean(state.switches.SW1) },
+          { group: "SW2", label: "I2", closed: Boolean(state.switches.SW2) },
+          { group: "PNA", label: "PNA", closed: Boolean(state.switches.PNA) },
+          { group: "PNC", label: "PNC", closed: Boolean(state.switches.PNC) },
+          { group: "SPDT1", label: "C1", closed: true },
+          { group: "SPDT2", label: "C2", closed: true }
+        ].filter((c) => connectedGroups.has(c.group));
+
+        ctrlDefs.slice(0, 2).forEach((c, idx) => {
+          const cx = 105 + idx * 46;
+          svg.appendChild(svgEl("rect", { x: cx - 14, y: 25, width: 28, height: 18, rx: 4, fill: "#ffffff", stroke: "#334155", "stroke-width": 1.3 }));
+          svg.appendChild(svgEl("circle", { cx: cx - 8, cy: 35, r: 2, fill: "#0f172a" }));
+          svg.appendChild(svgEl("circle", { cx: cx + 8, cy: 35, r: 2, fill: "#0f172a" }));
+          svg.appendChild(svgEl("line", {
+            x1: cx - 7, y1: 35,
+            x2: c.closed ? cx + 7 : cx + 5,
+            y2: c.closed ? 35 : 28,
+            stroke: c.closed ? "#059669" : "#dc2626",
+            "stroke-width": 1.8
+          }));
+          const cLbl = svgEl("text", { x: cx, y: 20, "text-anchor": "middle", "font-size": 8.5, "font-weight": 700, fill: "#334155" });
+          cLbl.textContent = c.label;
+          svg.appendChild(cLbl);
+        });
+
+        svg.appendChild(svgEl("line", {
+          x1: 42, y1: 155, x2: 332, y2: 155,
+          stroke: botWire ? (botWire.color || "#1e293b") : "#94a3b8",
+          "stroke-width": botWire ? 2.4 : 1.6,
+          "stroke-dasharray": botWire ? "none" : "4 3"
+        }));
+        if (botWire && letterMap[botWire.id]) {
+          svg.appendChild(svgEl("rect", { x: 56, y: 141, width: 16, height: 13, rx: 3, fill: "#0f172a" }));
+          const tBot = svgEl("text", { x: 64, y: 151, "text-anchor": "middle", "font-size": 9, "font-weight": 800, fill: "#fff" });
+          tBot.textContent = letterMap[botWire.id];
+          svg.appendChild(tBot);
+        }
+
+        if (sim.shortCircuit) {
+          svg.appendChild(svgEl("line", { x1: 195, y1: 35, x2: 195, y2: 155, stroke: "#dc2626", "stroke-width": 3 }));
+          const scTxt = svgEl("text", { x: 215, y: 98, "font-size": 11, "font-weight": 800, fill: "#dc2626" });
+          scTxt.textContent = "CORTOCIRCUITO";
+          svg.appendChild(scTxt);
+        } else if (loadsToDraw.length === 0) {
+          const emptyTxt = svgEl("text", {
+            x: 205, y: 98, "text-anchor": "middle", "font-size": 10.5, fill: "#64748b"
+          });
+          emptyTxt.textContent = wires.length > 0 ? "Conecta un receptor entre + y −" : "Sin receptores conectados";
+          svg.appendChild(emptyTxt);
+        } else {
+          // Detectar si dos receptores conectados están en serie (un borne de uno conectado a un borne del otro)
+          const hasSeriesPair = loadsToDraw.some((lp1, i1) =>
+            loadsToDraw.some((lp2, i2) => {
+              if (i1 === i2) return false;
+              const terminals1 = [lp1.a, lp1.b];
+              const terminals2 = [lp2.a, lp2.b];
+              return terminals1.some((t1) =>
+                terminals2.some((t2) => pairConnected(wires, t1, t2))
+              );
+            })
+          );
+
+          if (hasSeriesPair && loadsToDraw.length >= 2) {
+            // Dibujo en serie horizontal o escalonado entre rama + (y=35) y rama - (y=155)
+            const count = loadsToDraw.length;
+            const spanStartX = 155;
+            const spanEndX = 315;
+            const stepX = (spanEndX - spanStartX) / count;
+
+            svg.appendChild(svgEl("line", {
+              x1: spanStartX, y1: 35, x2: spanStartX, y2: 92,
+              stroke: "#334155", "stroke-width": 2
+            }));
+
+            loadsToDraw.forEach((lp, idx) => {
+              const cx = spanStartX + stepX * (idx + 0.5);
+              const cy = 92;
+              const info = sim.loadResults[lp.id] || {};
+              const isAct = Boolean(info.active);
+
+              if (idx > 0) {
+                svg.appendChild(svgEl("line", {
+                  x1: spanStartX + stepX * idx, y1: cy, x2: cx - 14, y2: cy,
+                  stroke: "#334155", "stroke-width": 2
+                }));
+              }
+              svg.appendChild(svgEl("circle", {
+                cx, cy, r: 14,
+                fill: isAct ? "#fef08a" : "#f8fafc",
+                stroke: isAct ? "#ca8a04" : "#475569",
+                "stroke-width": isAct ? 2.2 : 1.6
+              }));
+              const t = svgEl("text", {
+                x: cx, y: cy + 3, "text-anchor": "middle",
+                "font-size": 8.5, "font-weight": 800, fill: "#0f172a"
+              });
+              t.textContent = lp.id;
+              svg.appendChild(t);
+
+              if (idx < count - 1) {
+                svg.appendChild(svgEl("line", {
+                  x1: cx + 14, y1: cy, x2: spanStartX + stepX * (idx + 1), y2: cy,
+                  stroke: "#334155", "stroke-width": 2
+                }));
+              }
+            });
+
+            svg.appendChild(svgEl("line", {
+              x1: spanEndX, y1: 92, x2: spanEndX, y2: 155,
+              stroke: "#334155", "stroke-width": 2
+            }));
+          } else {
+            const startX = 165;
+            const usableW = 155;
+            const step = loadsToDraw.length === 1 ? 0 : Math.min(48, usableW / (loadsToDraw.length - 1));
+            loadsToDraw.forEach((lp, idx) => {
+              const x = loadsToDraw.length === 1 ? 235 : startX + idx * step;
+              const info = sim.loadResults[lp.id] || {};
+              const isAct = Boolean(info.active);
+              const branchWire = wires.find((w) => {
+                const gA = TERMINALS[w.from] && TERMINALS[w.from].group;
+                const gB = TERMINALS[w.to] && TERMINALS[w.to].group;
+                return gA === lp.id || gB === lp.id;
+              });
+              const strokeCol = isAct ? "#0f172a" : "#64748b";
+
+              svg.appendChild(svgEl("line", {
+                x1: x, y1: 35, x2: x, y2: 74,
+                stroke: branchWire ? (branchWire.color || strokeCol) : strokeCol,
+                "stroke-width": 2
+              }));
+              svg.appendChild(svgEl("circle", {
+                cx: x, cy: 92, r: 16,
+                fill: isAct ? "#fef08a" : "#f8fafc",
+                stroke: isAct ? "#ca8a04" : "#475569",
+                "stroke-width": isAct ? 2.2 : 1.6
+              }));
+              const t = svgEl("text", {
+                x, y: 95, "text-anchor": "middle",
+                "font-size": 9, "font-weight": 800, fill: "#0f172a"
+              });
+              t.textContent = lp.id;
+              svg.appendChild(t);
+
+              if (branchWire && letterMap[branchWire.id]) {
+                svg.appendChild(svgEl("rect", { x: x + 4, y: 44, width: 15, height: 12, rx: 3, fill: "#0f172a" }));
+                const wLbl = svgEl("text", { x: x + 11.5, y: 53, "text-anchor": "middle", "font-size": 8.5, "font-weight": 800, fill: "#fff" });
+                wLbl.textContent = letterMap[branchWire.id];
+                svg.appendChild(wLbl);
+              }
+
+              svg.appendChild(svgEl("line", {
+                x1: x, y1: 108, x2: x, y2: 155,
+                stroke: strokeCol,
+                "stroke-width": 1.8
+              }));
+            });
+          }
+        }
+      }
+
+      function showTerminalTooltip(termId, ev) {
+        const term = TERMINALS[termId];
+        if (!term) return;
+        const sim = solveCircuit();
+        const v = sim.nodeVoltages[termId];
+        const vStr = v === null || v === undefined ? "Sin referencia" : `${v.toFixed(1).replace(".", ",")} V`;
+        const tip = document.getElementById("boardTooltip");
+        tip.innerHTML = `<div class="font-bold">${term.label}</div><div class="text-sky-300 font-mono-tech mt-0.5">Potencial: ${vStr}</div>`;
+        tip.classList.remove("hidden");
+        positionTooltip(ev);
+      }
+
+      function showWireTooltip(wire, letter, wInfo, ev) {
+        const tA = TERMINALS[wire.from] ? TERMINALS[wire.from].label : wire.from;
+        const tB = TERMINALS[wire.to] ? TERMINALS[wire.to].label : wire.to;
+        const flowText = wInfo && wInfo.active ? `Corriente activa (${(wInfo.currentA * 1000).toFixed(0)} mA)` : "Sin corriente";
+        const actionHint = state.wireActionMode === "delete" ? "Clic: borrar cable" : "Clic: aplicar color activo";
+        const tip = document.getElementById("boardTooltip");
+        tip.innerHTML = `
+          <div class="font-bold">Cable ${letter}: ${tA} ↔ ${tB}</div>
+          <div class="text-amber-300 mt-0.5">${flowText}</div>
+          <div class="text-slate-300 text-[11px] mt-0.5">${actionHint}</div>
+        `;
+        tip.classList.remove("hidden");
+        positionTooltip(ev);
+      }
+
+      function positionTooltip(ev) {
+        const tip = document.getElementById("boardTooltip");
+        if (!ev || tip.classList.contains("hidden")) return;
+        const x = Math.min(window.innerWidth - 270, (ev.clientX || 120) + 14);
+        const y = Math.min(window.innerHeight - 90, (ev.clientY || 120) + 14);
+        tip.style.left = `${Math.max(8, x)}px`;
+        tip.style.top = `${Math.max(8, y)}px`;
+      }
+
+      function hideTooltip() {
+        document.getElementById("boardTooltip").classList.add("hidden");
+      }
+
+      function selectChallenge(id) {
+        const clamped = Math.max(1, Math.min(CHALLENGES.length, Number(id) || 1));
+        state.currentChallengeId = clamped;
+        pendingWireStartTerminal = null;
+        draggingWireFromTerminal = null;
+        highlightedWireId = null;
+        ensureChallengeRecord(getCurrentChallenge());
+        saveState();
+        renderAll();
+      }
+
+      function checkCurrentChallenge() {
+        const ch = getCurrentChallenge();
+        const rec = ensureChallengeRecord(ch);
+        const sim = solveCircuit();
+        rec.attempts = (rec.attempts || 0) + 1;
+
+        const result = ch.validate(rec.wires || [], sim);
+        const banner = document.getElementById("feedbackBanner");
+        banner.classList.remove("hidden");
+
+        if (result.ok) {
+          rec.completed = true;
+          banner.className = "rounded-xl p-3 text-xs sm:text-sm font-semibold border bg-emerald-50 border-emerald-300 text-emerald-900";
+          banner.textContent = result.msg;
+        } else {
+          rec.completed = false;
+          banner.className = "rounded-xl p-3 text-xs sm:text-sm font-semibold border bg-rose-50 border-rose-300 text-rose-900";
+          banner.textContent = result.msg;
+        }
+
+        saveState();
+        renderChallengeStrip();
+        renderChallengePanel();
+        document.getElementById("feedbackBanner").classList.remove("hidden");
+        document.getElementById("feedbackBanner").textContent = result.msg;
+        renderToolbar();
+      }
+
+      function requestHint() {
+        const ch = getCurrentChallenge();
+        const rec = ensureChallengeRecord(ch);
+        const maxHints = (ch.hints && ch.hints.length) || 1;
+        rec.hintLevel = Math.min(maxHints, (rec.hintLevel || 0) + 1);
+        saveState();
+        renderChallengePanel();
+      }
+
+      function resetCurrentChallenge() {
+        const ch = getCurrentChallenge();
+        const initialWires = (ch.presetWires || []).map((w, idx) => ({
+          id: "w_" + ch.id + "_" + (idx + 1) + "_" + Math.random().toString(36).slice(2, 6),
+          from: w.from,
+          to: w.to,
+          color: w.color || "#dc2626"
+        }));
+        state.challenges[ch.id] = {
+          wires: initialWires,
+          undoStack: [],
+          redoStack: [],
+          completed: false,
+          attempts: 0,
+          hintLevel: 0,
+          notes: state.challenges[ch.id] ? state.challenges[ch.id].notes || "" : ""
+        };
+        pendingWireStartTerminal = null;
+        draggingWireFromTerminal = null;
+        highlightedWireId = null;
+        saveState();
+        renderAll();
+      }
+
+      function openSummaryModal() {
+        const grid = document.getElementById("summaryGrid");
+        grid.innerHTML = "";
+        CHALLENGES.forEach((ch) => {
+          const rec = state.challenges[ch.id];
+          const done = Boolean(rec && rec.completed);
+          const item = document.createElement("button");
+          item.type = "button";
+          item.className = `p-3 rounded-xl border text-left transition cursor-pointer ${
+            done ? "bg-emerald-50 border-emerald-300 hover:bg-emerald-100" : "bg-slate-50 border-slate-200 hover:bg-slate-100"
+          }`;
+          item.innerHTML = `
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-slate-900">Reto ${ch.id}</span>
+              <span class="text-[11px] font-bold ${done ? "text-emerald-700" : "text-slate-400"}">${done ? "✓ Hecho" : "Pendiente"}</span>
+            </div>
+          `;
+          item.addEventListener("click", () => {
+            closeSummaryModal();
+            selectChallenge(ch.id);
+          });
+          grid.appendChild(item);
+        });
+        document.getElementById("summaryModal").classList.remove("hidden");
+      }
+
+      function closeSummaryModal() {
+        document.getElementById("summaryModal").classList.add("hidden");
+      }
+
+      function renderAll() {
+        applyDrawerStates();
+        renderChallengeStrip();
+        renderChallengePanel();
+        renderToolbar();
+        renderBoard();
+        updateVoltmeterDisplay();
+        renderSchematicAndList();
+      }
+
+      function bindEvents() {
+        const welcomeTip = document.getElementById("welcomeOverlayTip");
+        const btnDismissTip = document.getElementById("btnDismissWelcomeTip");
+        if (welcomeTip && btnDismissTip) {
+          btnDismissTip.addEventListener("click", () => {
+            welcomeTip.classList.add("hidden");
+          });
+        }
+
+        document.getElementById("edgeTabLeft").addEventListener("click", () => {
+          setLeftDrawer(!state.leftDrawerOpen);
+        });
+        document.getElementById("btnTopToggleLeft").addEventListener("click", () => {
+          setLeftDrawer(!state.leftDrawerOpen);
+        });
+        document.getElementById("btnCloseLeftDrawer").addEventListener("click", () => {
+          setLeftDrawer(false);
+        });
+
+        document.getElementById("edgeTabRight").addEventListener("click", () => {
+          setRightDrawer(!state.rightDrawerOpen);
+        });
+        document.getElementById("btnTopToggleRight").addEventListener("click", () => {
+          setRightDrawer(!state.rightDrawerOpen);
+        });
+        document.getElementById("btnCloseRightDrawer").addEventListener("click", () => {
+          setRightDrawer(false);
+        });
+
+        document.getElementById("btnWireActionRecolor").addEventListener("click", () => {
+          state.wireActionMode = "recolor";
+          saveState();
+          renderToolbar();
+        });
+        document.getElementById("btnWireActionDelete").addEventListener("click", () => {
+          state.wireActionMode = "delete";
+          saveState();
+          renderToolbar();
+        });
+
+        document.getElementById("btnZoomIn").addEventListener("click", () => {
+          setZoom((state.zoomLevel || 1) + 0.25);
+        });
+        document.getElementById("btnZoomOut").addEventListener("click", () => {
+          setZoom((state.zoomLevel || 1) - 0.25);
+        });
+        document.getElementById("btnZoomReset").addEventListener("click", () => {
+          state.panOffset = { x: 0, y: 0 };
+          setZoom(1);
+        });
+
+        const viewportEl = document.getElementById("boardViewportContainer");
+        viewportEl.addEventListener("wheel", (ev) => {
+          if (ev.ctrlKey || ev.metaKey || Math.abs(ev.deltaY) > 0) {
+            ev.preventDefault();
+            const delta = ev.deltaY < 0 ? 0.15 : -0.15;
+            setZoom((state.zoomLevel || 1) + delta);
+          }
+        }, { passive: false });
+
+        const boardSvg = document.getElementById("trainerBoardSvg");
+        boardSvg.addEventListener("pointerdown", (ev) => {
+          if (draggingWireFromTerminal) return;
+          if ((state.zoomLevel || 1) > 1) {
+            isPanningBoard = true;
+            panStartClient = { x: ev.clientX, y: ev.clientY };
+            panStartOffset = { ...(state.panOffset || { x: 0, y: 0 }) };
+          }
+        });
+
+        boardSvg.addEventListener("pointermove", (ev) => {
+          if (draggingWireFromTerminal) {
+            if (pointerDownClientPos) {
+              const movedPx = Math.hypot(ev.clientX - pointerDownClientPos.x, ev.clientY - pointerDownClientPos.y);
+              if (movedPx > 8) didDragMove = true;
+            }
+            const pt = clientToSvgCoords(ev);
+            dragPointerSvgCoords = pt;
+            const nearest = findNearestTerminal(pt, 32);
+            hoveredSnapTerminalId = nearest && nearest !== draggingWireFromTerminal ? nearest : null;
+            renderDraftWire();
+            return;
+          }
+          if (isPanningBoard) {
+            const dx = ev.clientX - panStartClient.x;
+            const dy = ev.clientY - panStartClient.y;
+            state.panOffset = {
+              x: Math.max(-240, Math.min(240, panStartOffset.x + dx)),
+              y: Math.max(-160, Math.min(160, panStartOffset.y + dy))
+            };
+            applyZoomTransform();
+          }
+        });
+
+        const finishWireDrag = (ev) => {
+          if (isPanningBoard) {
+            isPanningBoard = false;
+            saveState();
+          }
+          if (!draggingWireFromTerminal) return;
+          const pt = clientToSvgCoords(ev);
+          const snapId = hoveredSnapTerminalId || findNearestTerminal(pt, 34);
+          const startId = draggingWireFromTerminal;
+          const wasDrag = didDragMove;
+
+          draggingWireFromTerminal = null;
+          dragPointerSvgCoords = null;
+          hoveredSnapTerminalId = null;
+          didDragMove = false;
+          pointerDownClientPos = null;
+
+          if (wasDrag && snapId && snapId !== startId) {
+            // Se completó arrastrando de un borne a otro
+            pendingWireStartTerminal = null;
+            renderDraftWire();
+            connectTerminals(startId, snapId);
+          } else if (!wasDrag) {
+            // Fue un toque limpio sobre el borne: activar modo "toca origen -> toca destino"
+            if (!pendingWireStartTerminal) {
+              pendingWireStartTerminal = startId;
+            } else if (pendingWireStartTerminal === startId) {
+              pendingWireStartTerminal = null;
+            } else {
+              const fromId = pendingWireStartTerminal;
+              pendingWireStartTerminal = null;
+              renderDraftWire();
+              connectTerminals(fromId, startId);
+              return;
+            }
+            renderDraftWire();
+            renderBoard();
+          } else {
+            // Soltó en vacío tras arrastrar
+            pendingWireStartTerminal = null;
+            renderDraftWire();
+            renderBoard();
+          }
+        };
+
+        boardSvg.addEventListener("pointerup", finishWireDrag);
+        boardSvg.addEventListener("pointercancel", () => {
+          isPanningBoard = false;
+          draggingWireFromTerminal = null;
+          dragPointerSvgCoords = null;
+          hoveredSnapTerminalId = null;
+          didDragMove = false;
+          pointerDownClientPos = null;
+          renderDraftWire();
+          renderBoard();
+        });
+
+        document.getElementById("localImagePicker").addEventListener("change", (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            const ch = getCurrentChallenge();
+            state.customImages[ch.id] = reader.result;
+            saveState();
+            renderReferenceSchema(ch);
+          };
+          reader.readAsDataURL(file);
+        });
+
+        document.getElementById("btnPrevChallenge").addEventListener("click", () => {
+          selectChallenge(state.currentChallengeId - 1);
+        });
+
+        document.getElementById("btnNextChallenge").addEventListener("click", () => {
+          selectChallenge(state.currentChallengeId + 1);
+        });
+
+        document.querySelectorAll(".volt-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.voltage = Number(btn.dataset.voltage);
+            saveState();
+            playBuzzerBeep(solveCircuit().loadResults.BUZ.active);
+            renderAll();
+          });
+        });
+
+        document.querySelectorAll("#wireColorPalette .color-swatch-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.wireColor = btn.dataset.color;
+            saveState();
+            renderToolbar();
+          });
+        });
+
+        document.getElementById("btnToggleVoltmeter").addEventListener("click", () => {
+          state.voltmeterActive = !state.voltmeterActive;
+          saveState();
+          updateVoltmeterDisplay();
+          renderBoard();
+        });
+
+        document.getElementById("btnToggleLabels").addEventListener("click", () => {
+          state.showLabels = !state.showLabels;
+          saveState();
+          renderBoard();
+        });
+
+        document.getElementById("btnUndoWire").addEventListener("click", () => {
+          undoLastAction();
+        });
+
+        document.getElementById("btnRedoWire").addEventListener("click", () => {
+          redoLastAction();
+        });
+
+        document.getElementById("btnClearWires").addEventListener("click", () => {
+          const rec = ensureChallengeRecord(getCurrentChallenge());
+          if (rec.wires && rec.wires.length > 0) {
+            pushUndoSnapshot(rec);
+          }
+          rec.wires = [];
+          rec.completed = false;
+          pendingWireStartTerminal = null;
+          highlightedWireId = null;
+          saveState();
+          renderAll();
+        });
+
+        document.getElementById("btnCheckChallenge").addEventListener("click", checkCurrentChallenge);
+        document.getElementById("btnHintChallenge").addEventListener("click", requestHint);
+        document.getElementById("btnResetChallenge").addEventListener("click", resetCurrentChallenge);
+
+        document.getElementById("challengeNotesInput").addEventListener("input", (e) => {
+          const rec = ensureChallengeRecord(getCurrentChallenge());
+          rec.notes = e.target.value;
+          saveState();
+        });
+
+        document.getElementById("btnCloseVoltmeter").addEventListener("click", () => {
+          state.voltmeterActive = false;
+          saveState();
+          updateVoltmeterDisplay();
+          renderBoard();
+        });
+
+        document.getElementById("btnSelectProbeRed").addEventListener("click", () => {
+          state.activeProbeSelect = "red";
+          updateVoltmeterDisplay();
+        });
+
+        document.getElementById("btnSelectProbeBlack").addEventListener("click", () => {
+          state.activeProbeSelect = "black";
+          updateVoltmeterDisplay();
+        });
+
+        document.getElementById("btnToggleSound").addEventListener("click", () => {
+          state.soundEnabled = !state.soundEnabled;
+          saveState();
+          renderToolbar();
+        });
+
+        document.getElementById("btnOpenSummary").addEventListener("click", openSummaryModal);
+        document.getElementById("btnCloseSummary").addEventListener("click", closeSummaryModal);
+        document.getElementById("btnCloseSummaryFooter").addEventListener("click", closeSummaryModal);
+
+        document.getElementById("btnWipeAllProgress").addEventListener("click", () => {
+          localStorage.removeItem(STORAGE_KEY);
+          state = defaultState();
+          pendingWireStartTerminal = null;
+          draggingWireFromTerminal = null;
+          highlightedWireId = null;
+          closeSummaryModal();
+          renderAll();
+        });
+
+        document.addEventListener("click", () => {
+          if (pendingWireStartTerminal && !draggingWireFromTerminal) {
+            pendingWireStartTerminal = null;
+            renderDraftWire();
+            renderBoard();
+          }
+        });
+      }
+
+      ensureChallengeRecord(getCurrentChallenge());
+      bindEvents();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
